@@ -1,4 +1,5 @@
-import {DEFAULT_AVATAR} from './export-avatar.mjs';
+import {DEFAULT_AVATAR} from './export-avatar.mjs?v=assets-2';
+import {jacketSources} from './jacket-assets.mjs';
 import {presentBestCard} from './best-card.mjs?v=fc-badge';
 
 const columns = 5;
@@ -12,9 +13,12 @@ const rowHeight = cardHeight + gap;
 const headingHeight = 50;
 const cardFont = 'Arial, "Noto Sans SC", sans-serif';
 
-function loadJacket(url) {
-  if (!url) return Promise.resolve(null);
-  return loadImage('/jackets/' + url.split('/').at(-1));
+async function loadJacket(chart) {
+  for (const url of jacketSources(chart,{canvas:true})) {
+    const image=await loadImage(url);
+    if(image) return image;
+  }
+  return null;
 }
 
 function loadImage(url) {
@@ -256,7 +260,7 @@ export function downloadBestImage(result, player) {
     label,
     caption: `${entries.length}/${limit}  ·  AVG ${average.toFixed(2)}`,
     entries: entries.map((entry, index) => ({
-      jacket: entry.chart.jacket,
+      chart: entry.chart,
       card: presentBestCard(entry, index + 1),
     })),
   }));
@@ -273,8 +277,9 @@ async function renderChartImage(player, heading, groups) {
   const avatar = loadImage(player.avatar || DEFAULT_AVATAR).then(image =>
     image || (player.avatar && player.avatar !== DEFAULT_AVATAR ? loadImage(DEFAULT_AVATAR) : null));
   const jackets = new Map();
-  for (const {jacket: url} of groups.flatMap(({entries}) => entries)) {
-    if (url && !jackets.has(url)) jackets.set(url, loadJacket(url));
+  for (const {chart} of groups.flatMap(({entries}) => entries)) {
+    const key=chart?.songId;
+    if (key && !jackets.has(key)) jackets.set(key,loadJacket(chart));
   }
 
   const canvas = document.createElement('canvas');
@@ -313,10 +318,10 @@ async function renderChartImage(player, heading, groups) {
     ctx.textAlign = 'left';
     top += headingHeight;
 
-    for (const [rank, {card, jacket: url}] of entries.entries()) {
+    for (const [rank, {card, chart}] of entries.entries()) {
       const x = margin + (rank % columns) * (cellWidth + gap);
       const y = top + Math.floor(rank / columns) * rowHeight;
-      const jacket = await jackets.get(url);
+      const jacket = await jackets.get(chart?.songId);
       if (!jacket) missingJackets++;
       drawCard(ctx,card,jacket,x,y);
     }

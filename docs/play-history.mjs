@@ -1,3 +1,4 @@
+import {showJacket} from './jacket-assets.mjs';
 import {rankFor} from './best-card.mjs?v=fc-badge';
 
 const byId = id => document.getElementById(id);
@@ -28,9 +29,8 @@ function playItem(play, chart, showDetails) {
     cover.alt = '';
     cover.width = cover.height = 42;
     cover.loading = 'lazy';
-    cover.src = '/jackets/'+chart.jacket.split('/').at(-1);
-    cover.addEventListener('error',()=>cover.remove(),{once:true});
     track.append(cover);
+    showJacket(cover,chart,undefined,()=>cover.remove());
   }
   const name = chart?.title ?? `歌曲 #${play.music_id}`;
   const trackText = node('div',null,'history-track-text');

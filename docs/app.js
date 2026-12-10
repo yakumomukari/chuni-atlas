@@ -1,11 +1,12 @@
+import {showJacket} from './jacket-assets.mjs';
 import {mergePlaylogs} from './playlog-data.mjs';
-import {renderPlayHistory} from './play-history.mjs';
+import {renderPlayHistory} from './play-history.mjs?v=assets-2';
 import {parseScoreFile} from './csv-import.mjs?v=play-history';
 import {summarizeProgress} from './progress.mjs';
 import {buildBestLists,VERSIONS} from './best-lists.mjs?v=mate-plus-1';
-import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=fc-badge';
+import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=assets-2';
 import {presentBestCard,presentChartCard,rankFor} from './best-card.mjs?v=fc-badge';
-import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs';
+import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs?v=assets-2';
 import {recordRating,sortByRecord} from './library-sort.mjs';
 import {calculateRating} from './rating.mjs';
 import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './score-data.mjs?v=play-history';
@@ -71,7 +72,7 @@ function render(){
   }
   const pageNumber=state.page;
   bindImageDownload('library',pageCharts.length>0,`曲库-第${pageNumber}页.png`,()=>{
-    const entries=pageCharts.map(chart=>({jacket:chart.jacket,card:presentLibraryCard(chart)}));
+    const entries=pageCharts.map(chart=>({chart,card:presentLibraryCard(chart)}));
     return downloadLibraryImage(entries,imagePlayer(),pageNumber);
   });
   $('pagination').replaceChildren();
@@ -88,7 +89,7 @@ function listCard(c){
   const node=el('button','card');node.type='button';node.setAttribute('aria-label',`${c.title} · ${c.difficulty} · ${c.level||'WE'}，查看详情`);
   const color=COLORS[c.difficultyIndex]||COLORS[5];node.style.setProperty('--difficulty',color);node.style.setProperty('--tile',TILES[(Number(c.songId)*7+c.difficultyIndex)%TILES.length]);
   const jacket=el('div','jacket');jacket.setAttribute('aria-label','曲绘占位');jacket.append(el('span','chart-badge',c.level||(c.we+' ☆'+c.stars)));
-  if(c.jacket){const image=el('img','jacket-image');image.alt=c.title+' 曲绘';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.onload=()=>{jacket.classList.add('has-artwork');jacket.setAttribute('aria-label',c.title+' 曲绘');};image.onerror=()=>{image.remove();jacket.classList.remove('has-artwork');jacket.setAttribute('aria-label','曲绘暂缺，显示占位图');};image.src=c.jacket;jacket.prepend(image);}
+  if(c.jacket){const image=el('img','jacket-image');image.alt=c.title+' 曲绘';image.loading='lazy';image.decoding='async';jacket.prepend(image);showJacket(image,c,()=>{jacket.classList.add('has-artwork');jacket.setAttribute('aria-label',c.title+' 曲绘');},()=>{image.remove();jacket.classList.remove('has-artwork');jacket.setAttribute('aria-label','曲绘暂缺，显示占位图');});}
   const info=el('div','card-info'), labels=el('div','card-label');labels.append(el('span','difficulty-label',c.difficulty.replace('WORLDS_END',"WORLD’S END")),el('span','constant',c.constant===null?'定数 —':c.constant.toFixed(1)));const foot=el('div','card-version');foot.append(el('span','',c.version||'版本未知'));info.append(labels,el('h3','card-title',c.title),scoreBlock(c,'------'),foot);node.append(jacket,info);node.onclick=()=>details(c);return node;
 }
 function details(c){
@@ -173,9 +174,8 @@ function chartCard(chart,card){
   image.alt='';
   image.loading='lazy';
   image.decoding='async';
-  image.onerror=()=>cover.replaceChildren(missing);
-  image.src='/jackets/'+chart.jacket.split('/').at(-1);
   cover.append(image);
+  showJacket(image,chart,undefined,()=>cover.replaceChildren(missing));
  }else cover.append(missing);
  const info=el('div','best-card-info');
  const meta=el('div','best-card-meta');

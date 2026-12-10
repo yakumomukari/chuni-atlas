@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="按等级、谱面难度和初出版本探索中二节奏曲库。"><title>中二谱面库</title>
-<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history"><script src="app.js?v=mate-plus-1" type="module"></script>
+<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history"><script src="app.js?v=mate-plus-2" type="module"></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="./" aria-label="中二谱面库首页">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./" data-page-link="library">曲库</a><a href="rating.html" data-page-link="rating">B30 / N20</a><a href="history.html" data-page-link="history">游玩记录</a></nav><span class="catalog-meta">日版曲库 · Mate PLUS</span><button id="theme-toggle" class="theme-toggle" type="button" hidden><svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>夜间模式</span></button></header>
@@ -11,7 +11,7 @@
 <section class="catalog" aria-label="谱面曲库">
 <section class="player-summary" aria-label="我的游玩数据"><div class="player-heading"><span class="player-dot"></span><strong id="player-name">我的成绩</strong><span id="data-date">尚未导入成绩</span></div><div id="player-stats" class="player-stats">正在载入成绩…</div>
 <div id="import-zone" class="import-zone"><div class="import-actions"><a href="https://portal.mumur.net/chu3/transfer" target="_blank" rel="noopener noreferrer">MU NET</a><a href="https://www.diving-fish.com/maimaidx/prober/" target="_blank" rel="noopener noreferrer">水鱼</a><a href="https://maimai.lxns.net/" target="_blank" rel="noopener noreferrer">落雪</a><button id="choose-file" type="button" title="落雪 CSV 或 MU NET / Rin / 水鱼 JSON，也可拖入此区域">导入成绩</button><button id="backup-scores" type="button">备份</button><button id="restore-default" type="button">清除本地成绩</button></div><input id="score-file" type="file" accept=".json,.csv,application/json,text/csv,application/csv" hidden></div>
-<div class="export-avatar"><img id="export-avatar-preview" src="/uni-avatar.webp" alt="导出头像" width="36" height="36"><button id="choose-export-avatar" type="button">更换导出头像</button><button id="reset-export-avatar" type="button" hidden>恢复默认</button><input id="export-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden><span id="export-avatar-status" role="status"></span></div>
+<div class="export-avatar"><img id="export-avatar-preview" src="./uni-avatar.webp" alt="导出头像" width="36" height="36"><button id="choose-export-avatar" type="button">更换导出头像</button><button id="reset-export-avatar" type="button" hidden>恢复默认</button><input id="export-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden><span id="export-avatar-status" role="status"></span></div>
 <p id="update-status" role="status" aria-live="polite"></p>
 </section>
 <div id="library-view"><div class="filters">

@@ -1,4 +1,4 @@
-export const DEFAULT_AVATAR = '/uni-avatar.webp';
+export const DEFAULT_AVATAR = new URL('./uni-avatar.webp', import.meta.url).href;
 const avatarKey = 'chuni-atlas.export-avatar.v1';
 const avatarSize = 256;
 
