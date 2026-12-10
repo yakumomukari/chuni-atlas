@@ -6,11 +6,9 @@ const {charts}=JSON.parse(fs.readFileSync(new URL('../docs/catalog.json',import.
 assert.equal(new Set(charts.map(c=>c.songId+':'+c.difficultyIndex)).size,charts.length);
 const get=(id,diff)=>charts.find(c=>c.songId===String(id)&&c.difficultyIndex===diff);
 assert.equal(get(3115,3).version,'Mate PLUS');
-assert.equal(get(3115,3).constant,null);
 assert.equal(get(3115,4).level,'14');
 assert.equal(get(2384,3).level,'15');
 assert.equal(get(2384,3).mateLevel,'14+');
-assert.equal(get(2384,3).constant,null);
 assert.ok(get(2384,3).mateConstant>14.4);
 assert.equal(get(2586,3).playable,false);
 const old=get(2384,3), fresh={...get(3115,3),constant:12.8}, retired=get(2586,3);
@@ -19,10 +17,11 @@ const backup={format:'chuni-atlas-scores',formatVersion:1,scores:[rec(old),rec(f
 const restored=parseScores(JSON.parse(JSON.stringify(backup)));
 assert.equal(restored.scores.length,3);
 assert.equal(restored.playlogs.length,1);
-const plus=buildBestLists([old,fresh,retired],restored.scores,'Mate PLUS');
+const plus=buildBestLists([{...old,constant:null},fresh,retired],restored.scores,'Mate PLUS');
 assert.equal(plus.retired,1);
 assert.equal(plus.missingConstant,1);
 assert.equal(plus.n20[0].rating,14.95);
+assert.equal(buildBestLists([{...old,constant:15},fresh,retired],restored.scores,'Mate PLUS').missingConstant,0);
 const mate=buildBestLists([old,fresh,retired],restored.scores,'Mate');
 assert.equal(mate.laterVersion,1);
 assert.ok(mate.b30.some(c=>c.chart.songId===old.songId));
