@@ -1,4 +1,4 @@
-import {calculateRating} from './rating.mjs';
+import {calculateRating,roundRatingCents} from './rating.mjs?v=half-up-1';
 
 export const VERSIONS=['無印','PLUS','AIR','AIR+','STAR','STAR+','AMAZON','AMAZON+','CRYSTAL','CRYSTAL+','PARADISE','PARADISE×','NEW','NEW+','SUN','SUN+','LUMINOUS','LUMINOUS+','VERSE','X-VERSE','X-VERSE-X','Mate','Mate PLUS'];
 
@@ -24,6 +24,6 @@ export function buildBestLists(charts,scores,newVersion){
   const compare=(a,b)=>b.cents-a.cents||b.score-a.score||Number(a.chart.songId)-Number(b.chart.songId)||a.chart.difficultyIndex-b.chart.difficultyIndex;
   old.sort(compare);fresh.sort(compare);
   const b30=old.slice(0,30),n20=fresh.slice(0,20),bSum=b30.reduce((sum,x)=>sum+x.cents,0),nSum=n20.reduce((sum,x)=>sum+x.cents,0);
-  return {b30,n20,rating:Math.floor((bSum+nSum)/50)/100,b30Average:Math.floor(bSum/30)/100,n20Average:Math.floor(nSum/20)/100,
+  return {b30,n20,rating:roundRatingCents(bSum+nSum,50)/100,b30Average:roundRatingCents(bSum,30)/100,n20Average:roundRatingCents(nSum,20)/100,
     unmatched,missingConstant,worldsEnd,laterVersion,retired};
 }

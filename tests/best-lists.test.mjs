@@ -66,3 +66,15 @@ const fullCombo = presentBestCard({...best,score:1007500,record:{fc_including_aj
 const clear = presentBestCard({...best,score:1007500,record:{clear:'clear'}},1);
 assert.deepEqual(fullCombo.status,{...fullCombo.grade,label:'FULL COMBO'});
 assert.notEqual(fullCombo.status.start,clear.status.start);
+
+// A half-cent is retained at each aggregate level, including with zero-filled slots.
+const tieCase = buildBestLists(
+  [{songId:'1',difficultyIndex:3,constant:12.7,version:'X-VERSE-X'}],
+  [{music_id:1,difficulty_index:3,score:976250}],'Mate');
+assert.equal(tieCase.b30[0].rating,12.75);
+assert.equal(tieCase.rating,0.26); // 12.75 / 50 = 0.255
+assert.equal(tieCase.b30Average,0.43); // 12.75 / 30 = 0.425
+const newTie = buildBestLists(
+  [{songId:'2',difficultyIndex:3,constant:12.7,version:'Mate'}],
+  [{music_id:2,difficulty_index:3,score:975000}],'Mate');
+assert.equal(newTie.n20Average,0.64); // 12.70 / 20 = 0.635

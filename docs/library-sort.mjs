@@ -1,4 +1,4 @@
-import {calculateRating} from './rating.mjs';
+import {calculateRating} from './rating.mjs?v=half-up-1';
 
 export function recordRating(chart, record) {
   if (!record || chart.constant == null || chart.difficultyIndex === 5) return null;
