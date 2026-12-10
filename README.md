@@ -14,3 +14,11 @@ GitHub Pages 设置为 Deploy from a branch，选择 `main` 和 `/docs`。所有
 - [ChuniSupport](https://docs.chunisupport.net/api/songs/) 与 [OTOGE DB](https://github.com/zvuc/otoge-db)：12 月 10 日抓取到的 Mate 末期快照。旧谱显示等级不变的，暂沿用有来源的 Mate 定数；若同一显示等级内发生定数微调，仍待新版源核实。官方确认显示等级已变，但没有确切值的谱，以及没有可靠精确值的新谱，均存 null，不计入 Rating。
 - 按歌曲 ID 和难度编号合并，不改旧成绩键。退役谱保留用于查旧成绩，不计入 Mate PLUS。Mate 视图使用 Mate 快照，Mate PLUS 新曲进入 N20，其余进入 B30。旧歌新难度若无明确归属，不按新歌处理。
 - `scripts/sync-catalog.py` 接受冻结的 Mate 基线、SEGA JSON、OTOGE DB、ChuniSupport，以及经核实的 Mate PLUS 定数补丁。补丁键为 `歌曲ID:难度编号`，值为 `{"constant":15.2,"source":"https://…"}`。工具校验显示等级，不从等级倒推小数。下一次更新先在单独文件生成并查看差异，再运行测试；不要直接写回历史 Mate 基线。
+
+### 可选成绩同步
+
+默认本地保存，原导入/导出不变。同步页登录后可预览差异，每次手动确认才上传；手机与电脑可在各自浏览器取回同步副本。退出不清空本机历史。“清除本地成绩”只影响本机；再次同步可恢复云端已有成绩。昵称、头像和个人资料不上传。
+
+部署者：在自己的专用 Supabase 项目执行 [atlas-sync.sql](supabase/atlas-sync.sql)，在 [GitHub 登录文档](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)中按步骤注册专用 OAuth 应用并将密钥直接配置到 Supabase GitHub provider；不得授予仓库权限。将 Pages 的 `https://yakumomukari.github.io/chuni-atlas/sync.html` 加入 Auth Redirect URLs。填入 [sync-config.mjs](docs/sync-config.mjs) 中的项目 URL 和 publishable key。OAuth client secret、service-role key 都不能提交到仓库。没有配置时同步不会尝试连接服务。
+
+浏览器 SDK 固定为 npm `@supabase/supabase-js@2.120.0` 的原始 UMD 文件，见 [许可](docs/vendor/supabase-LICENSE)。只在访问已配置的同步页时加载。

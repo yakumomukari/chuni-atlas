@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>成绩同步 · 中二谱面库</title>
+<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history">
+<script type="module" src="sync-page.mjs"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="./">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./">曲库</a><a href="rating.html">B30 / N20</a><a href="history.html">游玩记录</a></nav></header>
+<main><section class="catalog"><section class="player-summary" aria-labelledby="sync-heading">
+<h1 id="sync-heading">成绩保存</h1>
+<p><strong>仅本地（默认）</strong>：不需要登录，照常在曲库、Rating 或游玩记录页导入和备份</p>
+<p><strong>云端同步（可选）</strong>：用 GitHub 登录，确认预览后才合并成绩和游玩记录。本机仍留副本，导入不会自动上传</p>
+<div class="import-actions"><a href="./">返回本地曲库</a><button id="sync-login" type="button" hidden>用 GitHub 登录</button><button id="sync-logout" type="button" hidden>退出并仅用本地</button><button id="sync-preview" type="button" hidden>检查并预览合并</button></div>
+<p id="sync-status" role="status" aria-live="polite">正在检查云端服务…</p>
+<section id="sync-plan" hidden aria-labelledby="sync-plan-heading">
+<h2 id="sync-plan-heading">合并预览</h2>
+<p id="sync-incoming"></p><p id="sync-outgoing"></p>
+<p>同一谱面保留较高的分数、已达成的标记；相同游玩记录只保留一份</p>
+<div class="import-actions"><button id="sync-apply" type="button">确认合并并同步</button><button id="sync-cancel" type="button">取消</button></div>
+</section>
+</section></section></main>
+</body></html>
