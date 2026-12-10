@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {parseCSV,parseLxnsCSV,parseScoreText,parseScoreFile} from '../docs/csv-import.mjs';
+const csv='\uFEFFid,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time\r\n3,"A, ""B""",12+,3,1009000,14.65,0,clear,alljustice,,sssp,,\r\n3,"A, ""B""",12+,3,1008000,14.55,0,clear,,,sss,,\r\n3,"A, ""B""",10,2,1010000,12.45,0,clear,alljusticecritical,,sssp,,\r\n';
+const result=parseLxnsCSV(csv);
+assert.equal(result.import_source,'lxns');assert.equal(result.import_format,'csv');assert.equal(result.scores.length,2);
+const mas=result.scores.find(r=>r.difficulty_index===3);assert.equal(mas.title,'A, "B"');assert.equal(mas.score,1009000);assert.equal(mas.aj,true);assert.equal(mas.fc_including_aj,true);assert.equal(mas.play_count_known,false);
+assert.equal(result.scores.find(r=>r.difficulty_index===2).aj,true);
+assert.deepEqual(parseCSV('a,b\n"x\ny","z"\n'),[['a','b'],['x\ny','z']]);
+assert.equal(parseLxnsCSV('score,full_combo,level_index,id\n"1,000,000",fullcombo,3,3').scores[0].score,1000000);
+assert.equal(parseLxnsCSV('id,level_index,score,full_combo\n3,3,1000000,null').scores[0].fc_including_aj,false);
+for(const text of ['id,score\n3,1000000','id,level_index,score\n3,3','id,level_index,score\n3,3,abc','id,level_index,score\n3,3,2000000','id,level_index,score\n3,3,"123','id,id,score\n3,3,1000000','id,level_index,achievements\n3,3,100'])assert.throws(()=>parseLxnsCSV(text));
+assert.throws(()=>parseLxnsCSV('id,level_index,score\n'),/没有成绩/);
+const normal={scores:[{music_id:3,difficulty_index:3,score:1009000,aj:true,fc_including_aj:true}]};
+assert.equal(parseScoreText(JSON.stringify(normal),{name:'scores.json'}).scores[0].score,1009000);
+assert.equal((await parseScoreFile(new File([csv],'scores.csv'))).scores.length,2);
+const utf16=Buffer.concat([Buffer.from([255,254]),Buffer.from('id,level_index,score\r\n3,3,1000000','utf16le')]);
+assert.equal((await parseScoreFile(new File([utf16],'scores.csv'))).scores[0].score,1000000);
+const gb=Buffer.concat([Buffer.from('id,song_name,level_index,score\n3,'),Buffer.from([0xb2,0xe2,0xca,0xd4]),Buffer.from(',3,1000000')]);
+assert.equal((await parseScoreFile(new File([gb],'scores.csv'))).scores[0].title,'测试');
+console.log('Lxns CSV headers, BOM, quoting, multiline fields, encodings, FC/AJ, deduplication and invalid files passed.');
+
+const [master, expert] = parseLxnsCSV(csv).scores.toReversed();
+assert.equal(master.clear, 'clear');
+assert.equal(master.ajc, undefined);
+assert.equal(expert.clear, 'clear');
+assert.equal(expert.ajc, true);

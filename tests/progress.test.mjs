@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {summarizeProgress} from '../docs/progress.mjs';
+const charts=[1,2,3,4].map(id=>({songId:String(id),difficultyIndex:3}));
+const scores=new Map([['1:3',{score:975000,aj:false}],['2:3',{score:1007500,aj:false}],['3:3',{score:1009999,aj:true}],['4:2',{score:1010000,aj:true}],['99:3',{score:1010000,aj:true}]]);
+assert.deepEqual(summarizeProgress(charts,scores),{total:4,recorded:3,s:3,sss:2,aj:1});
+assert.deepEqual(summarizeProgress(charts,new Map()),{total:4,recorded:0,s:0,sss:0,aj:0});
+assert.deepEqual(summarizeProgress([],scores),{total:0,recorded:0,s:0,sss:0,aj:0});
+assert.equal(summarizeProgress(charts.slice(0,2),scores).total,2);
+assert.equal(summarizeProgress(charts,scores).total,4);
+console.log('Progress denominator, unplayed charts, exact thresholds and difficulty matching passed.');

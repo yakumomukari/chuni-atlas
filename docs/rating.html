@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="按等级、谱面难度和初出版本探索中二节奏曲库。"><title>B30 / N20 · 中二谱面库</title>
+<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history"><script src="app.js?v=mate-plus-1" type="module"></script>
+</head>
+<body data-page="rating">
+<header class="top"><a class="brand" href="./" aria-label="中二谱面库首页">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./" data-page-link="library">曲库</a><a href="rating.html" data-page-link="rating">B30 / N20</a><a href="history.html" data-page-link="history">游玩记录</a></nav><span class="catalog-meta">日版曲库 · Mate PLUS</span><button id="theme-toggle" class="theme-toggle" type="button" hidden><svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>夜间模式</span></button></header>
+<main>
+<section class="catalog" aria-label="谱面曲库">
+<section class="player-summary" aria-label="我的游玩数据"><div class="player-heading"><span class="player-dot"></span><strong id="player-name">我的成绩</strong><span id="data-date">尚未导入成绩</span></div><div id="player-stats" class="player-stats">正在载入成绩…</div>
+<div id="import-zone" class="import-zone"><div class="import-actions"><a href="https://portal.mumur.net/chu3/transfer" target="_blank" rel="noopener noreferrer">MU NET</a><a href="https://www.diving-fish.com/maimaidx/prober/" target="_blank" rel="noopener noreferrer">水鱼</a><a href="https://maimai.lxns.net/" target="_blank" rel="noopener noreferrer">落雪</a><button id="choose-file" type="button" title="落雪 CSV 或 MU NET / Rin / 水鱼 JSON，也可拖入此区域">导入成绩</button><button id="backup-scores" type="button">备份</button><button id="restore-default" type="button">清除本地成绩</button></div><input id="score-file" type="file" accept=".json,.csv,application/json,text/csv,application/csv" hidden></div>
+<div class="export-avatar"><img id="export-avatar-preview" src="/uni-avatar.webp" alt="导出头像" width="36" height="36"><button id="choose-export-avatar" type="button">更换导出头像</button><button id="reset-export-avatar" type="button" hidden>恢复默认</button><input id="export-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden><span id="export-avatar-status" role="status"></span></div>
+<p id="update-status" role="status" aria-live="polite"></p>
+</section>
+<div id="library-view"><div class="filters">
+<div class="search-row"><label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="搜索曲名、作曲者或歌曲 ID" aria-label="搜索曲名、作曲者或歌曲 ID"><kbd>/</kbd></label><label class="version-wrap"><span>初出版本</span><select id="version" aria-label="初出版本"><option value="">全部版本</option></select></label></div>
+<div class="filter-row"><span class="filter-label">谱面难度</span><div id="difficulty" class="pills" role="group" aria-label="谱面难度"></div></div>
+<div class="filter-row level-row"><span class="filter-label">谱面等级</span><div id="level-pills" class="pills" role="group" aria-label="快捷等级"></div><select id="level" aria-label="全部等级选项"><option value="">全部等级</option></select></div>
+<div class="filter-row"><span class="filter-label">精确定数</span><select id="constant-filter" aria-label="精确定数"><option value="">全部定数</option><option value="unknown">未收录</option></select></div>
+</div>
+<section id="completion" class="completion" aria-label="当前筛选进度"><div class="completion-heading"><strong>完成进度</strong><span id="completion-scope"></span></div><div id="completion-bars" class="completion-bars"></div></section>
+<div class="result-bar"><div><strong id="count">—</strong><span class="muted">张谱面</span></div><div class="result-actions"><button id="reset" class="text-button">重置筛选</button><select id="achievement" aria-label="成绩筛选"><option value="">全部成绩</option><option value="played">有记录</option><option value="unplayed">暂无记录</option><option value="s">S 及以上</option><option value="sss">SSS 及以上</option><option value="fc">FC（含 AJ）</option><option value="aj">AJ</option></select><select id="sort" aria-label="排序方式"><option value="level-desc">定数从高到低</option><option value="level-asc">定数从低到高</option><option value="score-desc">成绩从高到低</option><option value="score-asc">成绩从低到高</option><option value="rating-desc">单曲 Rating 从高到低</option><option value="rating-asc">单曲 Rating 从低到高</option><option value="id">歌曲 ID</option><option value="title">曲名 A—Z</option></select><div class="view-toggle"><button id="grid-view" class="selected" aria-label="卡片视图" aria-pressed="true">▦</button><button id="list-view" aria-label="列表视图" aria-pressed="false">☰</button></div></div></div>
+<div class="legend"><span id="range"></span></div>
+<div id="results" class="cards" aria-live="polite"><div class="empty">正在加载曲库…</div></div>
+<nav id="pagination" class="pagination" aria-label="分页"></nav>
+<details id="unmatched" class="unmatched"><summary id="unmatched-title">待匹配成绩</summary><div id="unmatched-list"></div></details>
+</div>
+<section id="rating-view" hidden><div class="best-toolbar"><h1>B30 / N20</h1><label>新曲版本<select id="new-version" aria-label="新曲版本"></select></label><button id="download-best-image" type="button" disabled>下载 PNG</button><a id="save-best-image" download="B30-N20.png" hidden>保存 PNG</a></div><p id="best-image-error" class="best-warning" role="alert"></p><div id="best-summary" class="best-summary"></div><p class="best-method">本地计算 · 按曲目初出版本分组 · 不足名额按 0 计；未确认定数不参与计算；显示等级未变的旧谱暂沿用 Mate 定数</p><p id="best-warning" class="best-warning"></p><div class="best-sections"><section class="best-group"><div class="best-heading"><h2>B30</h2><span id="b30-count"></span><strong id="b30-average"></strong></div><div id="b30-results" class="best-cards"></div></section><section class="best-group"><div class="best-heading"><h2>N20</h2><span id="n20-count"></span><strong id="n20-average"></strong></div><div id="n20-results" class="best-cards"></div></section></div></section>
+</section>
+<aside class="data-note"><p><a href="https://github.com/zvuc/otoge-db" target="_blank" rel="noopener noreferrer">OTOGE DB</a> · <a href="https://chunithm.sega.jp/music/" target="_blank" rel="noopener noreferrer">CHUNITHM</a></p></aside>
+</main>
+<dialog id="detail"><button id="close-dialog" aria-label="关闭详情">×</button><div id="detail-content"></div></dialog>
+<dialog id="import-dialog" aria-labelledby="import-title"><h2 id="import-title" class="detail-title">更新预览</h2><p id="import-file-label"></p><label class="import-mode-label">更新方式<select id="import-mode"><option value="merge">合并最佳成绩（保留已有分数与 FC/AJ）</option><option value="replace">替换为文件数据（会移除文件中缺少的成绩）</option></select></label><div id="import-preview"></div><div class="dialog-actions"><button id="cancel-import" type="button">取消</button><button id="apply-import" type="button">确认更新</button></div><p id="import-error" role="alert"></p></dialog>
+</body></html>
