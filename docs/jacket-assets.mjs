@@ -11,12 +11,12 @@ export function jacketSources(chart, {canvas=false}={}) {
   const id=String(chart?.songId??'');
   if (!/^\d+$/.test(id)) return [];
   const official=officialUrl(chart.jacket);
-  const mirror='https://assets2.lxns.net/chunithm/jacket/'+id+'.png';
+  const mirrors=['https://assets2.lxns.net/chunithm/jacket/','https://chunithm.beerpsi.cc/assets/jackets/'].map(base=>base+id+'.png');
   const local=chart.version==='Mate PLUS'
     ? new URL('./jackets/'+id+'.webp',import.meta.url).href
     : null;
   // The official CDN permits <img> display but may not permit canvas pixels.
-  return [local,mirror,canvas?null:official].filter(Boolean);
+  return [local,...mirrors,canvas?null:official].filter(Boolean);
 }
 
 export function showJacket(image,chart,onLoaded,onMissing) {

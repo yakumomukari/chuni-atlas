@@ -5,7 +5,7 @@ const old={songId:'2384',version:'X-VERSE',jacket:'https://new.chunithm-net.com/
 const fresh={...old,songId:'3195',version:'Mate PLUS'};
 assert.ok(DEFAULT_AVATAR.endsWith('/docs/uni-avatar.webp'));
 assert.ok(jacketSources(fresh)[0].endsWith('/docs/jackets/3195.webp'));
-assert.deepEqual(jacketSources(old,{canvas:true}),['https://assets2.lxns.net/chunithm/jacket/2384.png']);
+assert.deepEqual(jacketSources(old,{canvas:true}),['https://assets2.lxns.net/chunithm/jacket/2384.png','https://chunithm.beerpsi.cc/assets/jackets/2384.png']);
 assert.equal(jacketSources(old).at(-1),old.jacket);
 assert.deepEqual(jacketSources({songId:'../bad'}),[]);
 let loaded=0,missing=0;
@@ -13,5 +13,6 @@ const mock={};
 showJacket(mock,fresh,()=>loaded++,()=>missing++);
 assert.ok(mock.src.endsWith('/3195.webp'));
 mock.onerror();assert.ok(mock.src.endsWith('/3195.png'));
+mock.onerror();assert.ok(mock.src.startsWith('https://chunithm.beerpsi.cc'));
 mock.onerror();assert.equal(mock.src,old.jacket);
 mock.onload();assert.equal(loaded,1);assert.equal(missing,0);
