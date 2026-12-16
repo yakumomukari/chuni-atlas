@@ -1,5 +1,4 @@
-import {mountBoard} from './b50-board.mjs';
-import {setupSharing} from './b50-share.mjs';
+import {mountBoard} from './b50-board.mjs?v=2';
 import {loadCatalog} from './catalog-cache.mjs';
 import {showJacket} from './jacket-assets.mjs';
 import {mergePlaylogs} from './playlog-data.mjs';
@@ -288,7 +287,6 @@ function renderBestLists(){
   ()=>downloadBestImage(result,imagePlayer(result.rating)));
  const url=new URL(location.href);url.search='';url.searchParams.set('newVersion',version);history.replaceState(null,'',url.pathname+url.search);
  mountBoard($('b50-board'),{result,version,player:currentData.player?.trim()||'本地玩家',onChart:details});
- setupSharing(result,version);
  const warnings=[];if(currentData.coverage==='partial')warnings.push('仅有部分成绩');if(result.unmatched)warnings.push(`${result.unmatched} 张未匹配`);if(result.missingConstant)warnings.push(`${result.missingConstant} 张缺定数`);if(result.retired)warnings.push(result.retired+' 张已退出当前曲库');if(result.laterVersion)warnings.push(`${result.laterVersion} 张晚于所选版本`);$('best-warning').textContent=warnings.join(' · ');
 
 }

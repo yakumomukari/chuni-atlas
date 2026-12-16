@@ -27,4 +27,4 @@ GitHub Pages 设置为 Deploy from a branch，选择 `main` 和 `/docs`。所有
 
 `docs/rating.html` 的 B50 总览显示 B30/N20 均值和地板，可搜曲、切分组、排序，并各展示至多 15 张候补。候补不计入 Rating；原有 PNG、成绩导入/导出和本地数据均保留。
 
-用静态 HTTP 服务器打开本分支的 `docs/rating.html` 即可体验。限时分享须先在**测试** Supabase 实例应用 `supabase/atlas-b50-share.sql` 并在隔离预览环境将登录配置和分享配置（`docs/sync-config.mjs`、`docs/b50-share-config.mjs`）指向同一个测试实例。分享与私有成绩同步分表；登录后手动生成，只包含当前入榜谱面及分数/FC/AJ 和用户自填的别名，不含候补、账号、完整成绩或游玩历史。链接 30 分钟后服务器拒绝读取，已保存的副本无法撤回。没有部署迁移时，不影响其他本地操作。
+本地请通过 HTTP 打开，不要直接双击 HTML：仓库根目录运行 `python -m http.server 8000 --directory docs`，浏览器打开 `http://localhost:8000/rating.html`。

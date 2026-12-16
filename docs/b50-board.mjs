@@ -62,7 +62,7 @@ function card({chart,score,rating,record={}},position,onChart,floor){
  row.dataset.diff=chart.difficultyIndex;
  if(onChart){row.type='button';row.onclick=()=>onChart(chart);}
  const cover=make('span','b50-cover','♪');
- if(chart.jacket||chart.snapshotJacket){
+ if(chart.jacket){
   const img=make('img'); img.alt='';img.loading='lazy';img.decoding='async';cover.replaceChildren(img);
   showJacket(img,chart,undefined,()=>cover.replaceChildren('♪'));
  }
