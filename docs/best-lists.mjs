@@ -24,6 +24,6 @@ export function buildBestLists(charts,scores,newVersion){
   const compare=(a,b)=>b.cents-a.cents||b.score-a.score||Number(a.chart.songId)-Number(b.chart.songId)||a.chart.difficultyIndex-b.chart.difficultyIndex;
   old.sort(compare);fresh.sort(compare);
   const b30=old.slice(0,30),n20=fresh.slice(0,20),bSum=b30.reduce((sum,x)=>sum+x.cents,0),nSum=n20.reduce((sum,x)=>sum+x.cents,0);
-  return {b30,n20,rating:roundRatingCents(bSum+nSum,50)/100,b30Average:roundRatingCents(bSum,30)/100,n20Average:roundRatingCents(nSum,20)/100,
+  return {b30,n20,b30Reserve:old.slice(30,45),n20Reserve:fresh.slice(20,35),rating:roundRatingCents(bSum+nSum,50)/100,b30Average:roundRatingCents(bSum,30)/100,n20Average:roundRatingCents(nSum,20)/100,
     unmatched,missingConstant,worldsEnd,laterVersion,retired};
 }

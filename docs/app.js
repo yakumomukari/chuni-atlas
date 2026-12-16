@@ -1,10 +1,12 @@
+import {mountBoard} from './b50-board.mjs';
+import {setupSharing} from './b50-share.mjs';
 import {loadCatalog} from './catalog-cache.mjs';
 import {showJacket} from './jacket-assets.mjs';
 import {mergePlaylogs} from './playlog-data.mjs';
 import {renderPlayHistory} from './play-history.mjs?v=assets-2';
 import {parseScoreFile} from './csv-import.mjs?v=play-history';
 import {summarizeProgress} from './progress.mjs';
-import {buildBestLists,VERSIONS} from './best-lists.mjs?v=half-up-1';
+import {buildBestLists,VERSIONS} from './best-lists.mjs?v=b50-dev-1';
 import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=assets-2';
 import {presentBestCard,presentChartCard,rankFor} from './best-card.mjs?v=fc-badge';
 import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs?v=assets-2';
@@ -149,6 +151,7 @@ function initPages(){
  for(const version of available)$('new-version').add(new Option(version,version));
  const requested=params.get('newVersion');$('new-version').value=available.includes(requested)?requested:available[0];
  $('new-version').onchange=()=>render();
+ if(page==='rating')document.querySelector('.b50-data-tools').append($('rating-player-tools'));
  window.addEventListener('storage',e=>{if(e.key!==STORAGE_KEY)return;try{loadScores(e.newValue?parseScores(JSON.parse(e.newValue)):initialData);render();}catch{}});
 }
 function presentLibraryCard(chart){
@@ -284,15 +287,10 @@ function renderBestLists(){
  bindImageDownload('best',result.b30.length+result.n20.length>0,'B30-N20.png',
   ()=>downloadBestImage(result,imagePlayer(result.rating)));
  const url=new URL(location.href);url.search='';url.searchParams.set('newVersion',version);history.replaceState(null,'',url.pathname+url.search);
- const summary=el('div','best-profile');
- summary.append(el('strong','best-player',currentData.player?.trim()||'本地玩家'),el('span','',`总 Rating ${result.rating.toFixed(2)}`));
- $('best-summary').replaceChildren(summary);
+ mountBoard($('b50-board'),{result,version,player:currentData.player?.trim()||'本地玩家',onChart:details});
+ setupSharing(result,version);
  const warnings=[];if(currentData.coverage==='partial')warnings.push('仅有部分成绩');if(result.unmatched)warnings.push(`${result.unmatched} 张未匹配`);if(result.missingConstant)warnings.push(`${result.missingConstant} 张缺定数`);if(result.retired)warnings.push(result.retired+' 张已退出当前曲库');if(result.laterVersion)warnings.push(`${result.laterVersion} 张晚于所选版本`);$('best-warning').textContent=warnings.join(' · ');
- for(const [prefix,list,limit,average]of [['b30',result.b30,30,result.b30Average],['n20',result.n20,20,result.n20Average]]){
-  $(prefix+'-count').textContent=`${list.length} / ${limit}`;$(prefix+'-average').textContent=average.toFixed(2);const root=$(prefix+'-results');root.replaceChildren();
-  if(!list.length)root.append(el('div','empty',currentData.scores.length?'暂无符合条件的成绩':'请先导入成绩'));
-  for(const [i,entry]of list.entries())root.append(chartCard(entry.chart,presentBestCard(entry,i+1)));
- }
+
 }
 
 function renderCompletion(scope){
