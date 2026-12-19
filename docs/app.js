@@ -185,37 +185,51 @@ function details(c){
  const simNote=el('p','detail-inline-note');simNote.setAttribute('role','status');sim.append(simNote);
  controls.append(sim);
 
- let renderTolerance=()=>{};
+
  if(countNotes){
   const tolerance=el('details','atlas-detail-tolerance'),summary=el('summary','','容错计算器');
-  const mini=el('small','',`${scoreText(total)} 物量`);summary.append(mini);tolerance.append(summary);
+  summary.append(el('small','',`${scoreText(total)} 物量`));tolerance.append(summary);
   const body=el('div','detail-tolerance-body');
-  body.append(el('p','detail-inline-note','各项单独计算，其余均为 JUSTICE CRITICAL'));
-  const grid=el('div','detail-tolerance-grid'),counts=[],caps=[],remaining=[];
+  const grid=el('div','detail-tolerance-grid'),counts=[],remaining=[];
   for(const [i,label] of ['JUST（小 J）','ATTACK','MISS'].entries()){
-   const col=el('div','detail-judgment');col.append(el('strong','',label));
-   const max=el('span','detail-number','—');caps.push(max);col.append(max);
-   const input=detailInput('detail-judge-'+i,label+' 数量',1,total,'0');
-   counts.push(input);input.oninput=()=>renderTolerance(readTarget());col.append(input);
+   const col=el('label','detail-judgment');col.append(el('strong','',label));
+   const input=detailInput('detail-judge-'+i,label+' 数量',1,total,0);
+   counts.push(input);col.append(input);
    const left=el('small','','');remaining.push(left);col.append(left);grid.append(col);
   }
-  body.append(grid);
-  const estimate=el('div','detail-tolerance-est');estimate.setAttribute('aria-live','polite');body.append(estimate);
+  const estimate=el('div','detail-tolerance-est');estimate.setAttribute('aria-live','polite');
+  const goal=detailInput('detail-tolerance-target','目标分数（选填）',1,1010000,'');
+  goal.placeholder='如 1009000';
+  const goalLabel=el('label','detail-score-label','目标分数（选填）');goalLabel.append(goal);
+  const gap=el('div','detail-tolerance-est');gap.setAttribute('aria-live','polite');
+  const hint=el('p','detail-inline-note','未填判定按 JUSTICE CRITICAL 计，每项容错单独计算');
+  body.append(grid,estimate,goalLabel,gap,hint);
   tolerance.append(body);controls.append(tolerance);
-  renderTolerance=value=>{
-   for(const cap of caps)cap.textContent='—';
+  function updateJudgments(){
+   const hasGoal=goal.value!==''||goal.validity.badInput;
+   const validGoal=hasGoal&&goal.validity.valid;
+   gap.hidden=!hasGoal;gap.textContent='';gap.dataset.delta='flat';
+   hint.hidden=true;
    for(const left of remaining)left.textContent='';
-   if(value==null){estimate.textContent='请输入有效目标分数';return;}
-   const solo=judgmentTolerance(total,value);
-   solo.max.forEach((n,i)=>caps[i].textContent='最多 '+scoreText(n));
    try{
-    if(counts.some(n=>n.validity.badInput))throw Error();
-    const r=judgmentTolerance(total,value,counts.map(n=>Number(n.value)));
-    estimate.textContent=`预计 ${scoreText(r.score)} · ${r.margin<0?'差 '+scoreText(-r.margin)+' 分':'余 '+scoreText(r.margin)+' 分'}`;
-    estimate.dataset.delta=r.margin<0?'loss':r.margin>0?'gain':'flat';
-    r.remaining.forEach((n,i)=>remaining[i].textContent='还可 +'+scoreText(n));
-   }catch{estimate.textContent='判定须为非负整数，合计不能超过总物量';estimate.dataset.delta='loss';}
-  };
+    if(counts.some(n=>!n.validity.valid))throw Error();
+    const r=judgmentTolerance(total,validGoal?Number(goal.value):0,counts.map(n=>Number(n.value)));
+    estimate.textContent='预计总分 '+scoreText(r.score);estimate.dataset.delta='flat';
+    if(!hasGoal)return;
+    if(!validGoal){gap.textContent='目标分数须为 0–1,010,000 的整数';gap.dataset.delta='loss';return;}
+    gap.textContent=r.margin<0?'还差 '+scoreText(-r.margin)+' 分':r.margin===0?'刚好达到目标':'高出目标 '+scoreText(r.margin)+' 分';
+    gap.dataset.delta=r.margin<0?'loss':r.margin>0?'gain':'flat';
+    if(r.margin>=0){
+     hint.hidden=false;
+     r.remaining.forEach((n,i)=>remaining[i].textContent='还可 +'+scoreText(n));
+    }
+   }catch{
+    estimate.textContent='判定须为非负整数，合计不能超过总物量';estimate.dataset.delta='loss';
+    gap.hidden=true;
+   }
+  }
+  for(const input of [...counts,goal])input.oninput=updateJudgments;
+  updateJudgments();
  }
  function readTarget(){const n=Number(score.value);return score.value!==''&&Number.isInteger(n)&&n>=0&&n<=1010000?n:null;}
  function update(){
@@ -248,7 +262,6 @@ function details(c){
    }
   }
   simNote.textContent=notes.join(' · ');
-  renderTolerance(value);
  }
  reset.onclick=()=>{score.value=record?.score??defaultScore;update();};
  score.oninput=update;update();
