@@ -6,14 +6,15 @@
 <meta name="referrer" content="no-referrer">
 <title>账号 · 中二谱面库</title>
 <script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history">
-<link rel="stylesheet" href="b50.css?v=account-1">
-<script type="module" src="sync-page.mjs?v=account-1"></script>
+<link rel="stylesheet" href="b50.css?v=account-2">
+<script type="module" src="sync-page.mjs?v=account-2"></script>
 </head>
 <body data-page="sync">
 <header class="top"><a class="brand" href="./">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./">曲库</a><a href="rating.html">B30 / N20</a><a href="history.html">游玩记录</a></nav><button id="theme-toggle" class="theme-toggle" type="button" hidden><span>夜间模式</span></button></header>
 <main class="sync-main">
 <section class="sync-panel account-profile" aria-labelledby="account-heading">
 <h1 id="account-heading">账号</h1>
+<p id="sync-display-name" hidden></p>
 <div class="export-avatar"><img id="export-avatar-preview" src="./uni-avatar.webp" alt="导出头像" width="56" height="56"><button id="choose-export-avatar" type="button">更换头像</button><button id="reset-export-avatar" type="button" hidden>恢复默认</button><input id="export-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden></div>
 <p class="sync-note">头像用于导出 PNG，仅保存在本机</p>
 <p id="export-avatar-status" role="status"></p>
@@ -23,7 +24,7 @@
 <input id="sync-username" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="沿用导入成绩的玩家名">
 <button id="sync-save-name" type="submit">保存</button>
 </div>
-<p class="sync-note">用于导出 PNG，留空恢复默认。不改变 GitHub 登录名</p>
+<p class="sync-note">用于站内显示和导出 PNG。留空恢复默认，不改 GitHub 登录名</p>
 <p id="sync-profile-status" role="status"></p>
 </form>
 </section>

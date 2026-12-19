@@ -3,7 +3,7 @@ import {planSync,confirmSync} from './sync-data.mjs';
 import {getSyncClient,AUTO_OWNER,LAST_OWNER} from './sync-client.mjs';
 
 import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs?v=assets-2';
-import {accountDisplayName,normalizeDisplayName,saveDisplayName} from './account-profile.mjs?v=1';
+import {accountDisplayName,normalizeDisplayName,saveDisplayName} from './account-profile.mjs?v=2';
 
 const $ = id => document.getElementById('sync-'+id);
 const alert = message => { $('status').textContent=message; };
@@ -13,6 +13,13 @@ const ownerKey=LAST_OWNER;
 const pendingConsent='atlas-auto-sync-login-v1';
 const autoOwner=()=>sessionStorage.getItem(AUTO_OWNER);
 let client, user, identity, pending=null, busy=false, profileBusy=false;
+
+function renderProfileName(){
+  const name=accountDisplayName(user);
+  $('username').value=name;
+  $('display-name').textContent=user?(name||identity):'';
+  $('display-name').hidden=!user;
+}
 
 function renderButtons() {
   $('profile').hidden=!user;
@@ -83,8 +90,8 @@ async function init() {
   user=session?.user||null;
   sessionStorage.removeItem(pendingConsent);
   if(granted&&user)sessionStorage.setItem(AUTO_OWNER,user.id);
-  $('username').value=accountDisplayName(user);
   identity=user?.user_metadata?.user_name||user?.user_metadata?.preferred_username||'GitHub 用户';
+  renderProfileName();
   alert(user?`已登录：${identity} · ${autoOwner()===user.id?'导入后自动同步':'导入仅保存本机'}`:'未登录，仅保存到本机');
   renderButtons();
 }
@@ -99,7 +106,7 @@ $('logout').onclick=()=>run(async()=>{
   const {error}=await client.auth.signOut({scope:'local'});
   if(error) throw Error('暂时无法退出当前会话');
   sessionStorage.removeItem(AUTO_OWNER);
-  user=null;$('username').value='';$('profile-status').textContent='';cancel();alert('已退出，仍保留本机成绩');
+  user=null;renderProfileName();$('profile-status').textContent='';cancel();alert('已退出，仍保留本机成绩');
 });
 $('auto').onclick=()=>run(async()=>{
   const {data,error}=await client.auth.getUser();
@@ -160,7 +167,7 @@ $('profile').onsubmit=async event=>{
   try{
     const name=normalizeDisplayName($('username').value);
     user=await saveDisplayName(client,user.id,name);
-    $('username').value=accountDisplayName(user);
+    renderProfileName();
     status.textContent=name?'用户名已保存':'已恢复默认用户名';
   }catch(error){status.textContent=error.message||'未能保存用户名，请重试';}
   finally{profileBusy=false;renderButtons();}

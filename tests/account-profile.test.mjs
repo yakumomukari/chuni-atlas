@@ -47,3 +47,12 @@ test('the cosmetic account link follows the login session, not the auto-sync opt
     assert.equal(storedAccountUser(),null);
   }finally{if(old===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=old;}
 });
+
+test('a successful response that did not retain the new name is not a successful save', async ()=>{
+  const unchanged={id:'owner',user_metadata:{atlas_display_name:'old'}};
+  const client={auth:{
+    getUser:async()=>({data:{user:unchanged}}),
+    updateUser:async()=>({data:{user:unchanged}}),
+  }};
+  await assert.rejects(saveDisplayName(client,'owner','new'),/未能保存/);
+});

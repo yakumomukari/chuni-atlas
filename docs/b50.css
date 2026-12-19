@@ -339,3 +339,9 @@ html:has(#detail[open]){overflow:hidden;overscroll-behavior:none}
 .account-profile .sync-profile-fields{display:flex;flex-wrap:nowrap;align-items:center;margin-top:6px}
 .sync-profile-fields input{flex:1;min-width:0;max-width:24rem}
 .sync-profile-fields button{flex:none}
+
+/* The account label fits in the header; the profile always shows the full name. */
+.top .atlas-nav-login{max-inline-size:clamp(76px,26vw,168px);min-inline-size:0}
+.atlas-nav-login span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.player-heading #player-name{min-width:0;overflow-wrap:anywhere}
+.sync-panel #sync-display-name{font-size:1.12rem;font-weight:700}

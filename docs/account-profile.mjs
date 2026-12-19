@@ -27,6 +27,6 @@ export async function saveDisplayName(client, owner, name) {
   const current = await client.auth.getUser();
   if (current?.error || current?.data?.user?.id !== owner) throw Error('登录已失效，请重新登录后再试');
   const saved = await client.auth.updateUser({data:{[NAME_KEY]:value||null}});
-  if (saved?.error || saved?.data?.user?.id !== owner) throw Error('未能保存用户名，请稍后重试');
+  if (saved?.error || saved?.data?.user?.id !== owner || accountDisplayName(saved.data.user) !== value) throw Error('未能保存用户名，请稍后重试');
   return saved.data.user;
 }
