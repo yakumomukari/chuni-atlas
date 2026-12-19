@@ -98,8 +98,8 @@ body .completion{margin:9px 0;padding:8px 12px}
 .b50-value {min-width:3ch;justify-items:end;gap:1px}
 .b50-value strong {font-size:clamp(1.12rem,1.55vw,1.35rem);line-height:1.12}
 .b50-card .b50-value small{font-size:.68rem}
-.library-version{max-width:7.5ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list .library-version{max-width:18ch}
+.b50-card .b50-value .library-version{max-inline-size:10em;font-size:.625rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+.list .b50-card .b50-value .library-version{max-inline-size:18em}
 .b50-gap{font-size:.68rem;overflow-wrap:anywhere}
 .atlas-badge{padding:1px 4px;line-height:1.35;font-size:.66rem;border-radius:4px;background:var(--bg);color:var(--muted);white-space:nowrap}
 .atlas-badge[data-achievement="SSS+"],.atlas-badge[data-achievement="SSS"]{background:var(--gold-bg);color:var(--gold-ink)}
