@@ -2,6 +2,9 @@ import {STORAGE_KEY} from './score-data.mjs';
 import {planSync,confirmSync} from './sync-data.mjs';
 import {getSyncClient,AUTO_OWNER,LAST_OWNER} from './sync-client.mjs';
 
+import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs?v=assets-2';
+import {accountDisplayName,normalizeDisplayName,saveDisplayName} from './account-profile.mjs?v=1';
+
 const $ = id => document.getElementById('sync-'+id);
 const alert = message => { $('status').textContent=message; };
 const readLocal = () => localStorage.getItem(STORAGE_KEY);
@@ -9,19 +12,22 @@ const saveLocal = data => localStorage.setItem(STORAGE_KEY,data);
 const ownerKey=LAST_OWNER;
 const pendingConsent='atlas-auto-sync-login-v1';
 const autoOwner=()=>sessionStorage.getItem(AUTO_OWNER);
-let client, user, identity, pending=null, busy=false;
+let client, user, identity, pending=null, busy=false, profileBusy=false;
 
 function renderButtons() {
+  $('profile').hidden=!user;
+  $('username').disabled=busy||profileBusy;
+  $('save-name').disabled=busy||profileBusy;
   $('login').hidden=!client||!!user;
   $('logout').hidden=!user;
   $('preview').hidden=!user;
   $('auto').hidden=!user;
   $('auto').textContent=autoOwner()===user?.id?'关闭自动同步':'开启自动同步';
-  for (const id of ['login','logout','preview','apply','cancel','auto']) $(id).disabled=busy;
+  for (const id of ['login','logout','preview','apply','cancel','auto']) $(id).disabled=busy||profileBusy;
 }
 function cancel() { pending=null; $('plan').hidden=true; }
 async function run(action) {
-  if (busy) return;
+  if (busy||profileBusy) return;
   busy=true;renderButtons();
   try { await action(); }
   catch(error) { cancel(); alert(error?.message||'同步失败，本地可照常使用'); }
@@ -77,6 +83,7 @@ async function init() {
   user=session?.user||null;
   sessionStorage.removeItem(pendingConsent);
   if(granted&&user)sessionStorage.setItem(AUTO_OWNER,user.id);
+  $('username').value=accountDisplayName(user);
   identity=user?.user_metadata?.user_name||user?.user_metadata?.preferred_username||'GitHub 用户';
   alert(user?`已登录：${identity} · ${autoOwner()===user.id?'导入后自动同步':'导入仅保存本机'}`:'未登录，仅保存到本机');
   renderButtons();
@@ -92,7 +99,7 @@ $('logout').onclick=()=>run(async()=>{
   const {error}=await client.auth.signOut({scope:'local'});
   if(error) throw Error('暂时无法退出当前会话');
   sessionStorage.removeItem(AUTO_OWNER);
-  user=null;cancel();alert('已退出，仍保留本机成绩');
+  user=null;$('username').value='';$('profile-status').textContent='';cancel();alert('已退出，仍保留本机成绩');
 });
 $('auto').onclick=()=>run(async()=>{
   const {data,error}=await client.auth.getUser();
@@ -110,4 +117,53 @@ $('export').onclick=e=>{
 $('preview').onclick=()=>run(preview);
 $('apply').onclick=()=>run(apply);
 $('cancel').onclick=()=>{cancel();alert('已取消，没有修改本地或云端成绩');};
+function initExportAvatar(){
+ const preview=document.getElementById('export-avatar-preview');
+ const choose=document.getElementById('choose-export-avatar');
+ const reset=document.getElementById('reset-export-avatar');
+ const input=document.getElementById('export-avatar-file');
+ const status=document.getElementById('export-avatar-status');
+ const refresh=()=>{
+  const avatar=readAvatar();
+  preview.src=avatar||DEFAULT_AVATAR;
+  reset.hidden=!avatar;
+ };
+ refresh();
+ choose.onclick=()=>input.click();
+ input.onchange=async()=>{
+  const file=input.files[0];
+  input.value='';
+  if(!file)return;
+  choose.disabled=true;
+  reset.disabled=true;
+  status.textContent='';
+  try{
+   saveAvatar(await resizeAvatar(file));
+   refresh();
+   status.textContent='导出头像已更新';
+  }catch(error){status.textContent=error.message;}
+  finally{choose.disabled=false;reset.disabled=false;}
+ };
+ reset.onclick=()=>{
+  try{saveAvatar(null);refresh();status.textContent='已恢复默认头像';}
+  catch(error){status.textContent=error.message;}
+ };
+}
+
+
+$('profile').onsubmit=async event=>{
+  event.preventDefault();
+  if(!user||busy||profileBusy)return;
+  profileBusy=true;renderButtons();
+  const status=$('profile-status');
+  status.textContent='正在保存…';
+  try{
+    const name=normalizeDisplayName($('username').value);
+    user=await saveDisplayName(client,user.id,name);
+    $('username').value=accountDisplayName(user);
+    status.textContent=name?'用户名已保存':'已恢复默认用户名';
+  }catch(error){status.textContent=error.message||'未能保存用户名，请重试';}
+  finally{profileBusy=false;renderButtons();}
+};
+initExportAvatar();
 run(init);

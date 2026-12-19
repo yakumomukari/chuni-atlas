@@ -9,12 +9,15 @@ test('default export avatar follows the app module directory', async () => {
   assert.equal(data.toString('ascii', 8, 12), 'WEBP');
 });
 
-test('each avatar preview resolves under a GitHub Pages project path', async () => {
+test('the avatar editor is on the account page and assets follow the project path', async () => {
+  const html = await readFile(new URL('../docs/sync.html', import.meta.url), 'utf8');
+  const [, src] = html.match(/<img id="export-avatar-preview" src="([^"]+)"/) ?? [];
+  assert.ok(src);
+  assert.equal(new URL(src, 'https://example.github.io/chuni-atlas/sync.html').pathname, '/chuni-atlas/uni-avatar.webp');
+  assert.ok(html.includes("img-src 'self' data: blob:"));
   for (const entry of ['index.html', 'rating.html', 'history.html']) {
-    const html = await readFile(new URL('../docs/' + entry, import.meta.url), 'utf8');
-    const [, src] = html.match(/<img id="export-avatar-preview" src="([^"]+)"/) ?? [];
-    assert.ok(src, entry);
-    const url = new URL(src, 'https://example.github.io/chuni-atlas/' + entry);
-    assert.equal(url.pathname, '/chuni-atlas/uni-avatar.webp', entry);
+    const page = await readFile(new URL('../docs/' + entry, import.meta.url), 'utf8');
+    assert.doesNotMatch(page, /id="choose-export-avatar"/, entry);
+    assert.match(page, /href="sync.html" class="atlas-nav-login"/, entry);
   }
 });

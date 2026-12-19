@@ -8,7 +8,8 @@ import {summarizeProgress} from './progress.mjs';
 import {buildBestLists,VERSIONS,makePushProjection} from './best-lists.mjs?v=detail-1';
 import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=assets-2';
 import {presentBestCard,presentChartCard,rankFor} from './best-card.mjs?v=fc-badge';
-import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs?v=assets-2';
+import {DEFAULT_AVATAR,readAvatar} from './export-avatar.mjs?v=assets-2';
+import {accountDisplayName,storedAccountUser} from './account-profile.mjs?v=1';
 import {recordRating,sortByRecord} from './library-sort.mjs?v=half-up-1';
 import {calculateRating,judgmentTolerance} from './rating.mjs?v=detail-1';
 import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './score-data.mjs?v=play-history';
@@ -274,7 +275,7 @@ document.addEventListener('keydown',e=>{if(page==='library'&&e.key==='/'&&!/INPU
 function getScore(c){return scoreMap.get(`${Number(c.songId)}:${c.difficultyIndex}`);}
 function matchesAchievement(c){const s=getScore(c);switch(state.achievement){case 'played':return !!s;case 'unplayed':return !s;case 's':return !!s&&s.score>=975000;case 'sss':return !!s&&s.score>=1007500;case 'fc':return !!s&&s.fc_including_aj;case 'aj':return !!s&&s.aj;default:return true;}}
 function loadScores(data){currentData=data;$('player-name').textContent=data.player?`${data.player} 的成绩`:'我的成绩';$('restore-default').disabled=!data.scores.length;$('data-date').textContent=(data.updatedAt?`本地更新 · ${new Date(data.updatedAt).toLocaleString('zh-CN')}`:(data.snapshot?`${data.snapshot} 快照`:'未导入'))+(data.coverage==='partial'?' · 部分成绩':'');scoreMap=new Map(data.scores.filter(s=>!s.unmatched).map(s=>[`${s.music_id}:${s.difficulty_index}`,s]));const keys=new Set(all.map(c=>`${Number(c.songId)}:${c.difficultyIndex}`));const missing=data.scores.filter(s=>s.unmatched||!keys.has(`${s.music_id}:${s.difficulty_index}`));const stats=[['已玩谱面',data.scores.length],['S 及以上',data.scores.filter(s=>s.score>=975000).length],['SSS 及以上',data.scores.filter(s=>s.score>=1007500).length],['FC · 含 AJ',data.scores.filter(s=>s.fc_including_aj).length],['AJ',data.scores.filter(s=>s.aj).length]];$('player-stats').replaceChildren();for(const [label,count]of stats){const item=el('div');item.append(el('strong','',String(count)),el('span','',label));$('player-stats').append(item);}$('unmatched-title').textContent=`待匹配成绩 · ${missing.length} 张`;$('unmatched').hidden=!missing.length;const table=el('table');const head=el('tr');for(const t of ['歌曲 ID','曲名','难度','最高分','评级','FC / AJ'])head.append(el('th','',t));const thead=el('thead');thead.append(head);const tbody=el('tbody');for(const s of missing){const tr=el('tr');for(const t of [s.music_id,s.title||'—',DIFFICULTIES.find(([v])=>v===['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA','WORLDS_END'][s.difficulty_index])?.[1]??s.difficulty_index,s.score.toLocaleString('en-US'),rankFor(s.score),s.aj?'FC / AJ':s.fc_including_aj?'FC':'—'])tr.append(el('td','',String(t)));tbody.append(tr);}table.append(thead,tbody);$('unmatched-list').replaceChildren(table);}
-loadCatalog().then(({catalog,offline})=>{all=catalog.charts;document.querySelector('.catalog-meta').textContent=['日版',catalog.release].filter(Boolean).join(' ')+(offline?' · 离线缓存':'');initialData={format:'chuni-atlas-scores',formatVersion:1,player:'',snapshot:null,scores:[]};let active=initialData;try{const stored=localStorage.getItem(STORAGE_KEY);if(stored){const raw=JSON.parse(stored);active={...parseScores(raw),updatedAt:typeof raw.updatedAt==='string'&&!Number.isNaN(Date.parse(raw.updatedAt))?raw.updatedAt:null};$('update-status').textContent='';}}catch{$('update-status').textContent='本地成绩无法读取，可重新导入成绩。曲库仍可正常浏览。';}loadScores(active);initFilters();initImport();initExportAvatar();initPages();render();}).catch(()=>{if(page==='history')$('history-empty').textContent='曲库暂时加载失败，请刷新页面重试。';$('player-stats').textContent='曲库载入失败';$('results').replaceChildren(el('div','empty','曲库暂时加载失败，请刷新页面重试。'));});
+loadCatalog().then(({catalog,offline})=>{all=catalog.charts;document.querySelector('.catalog-meta').textContent=['日版',catalog.release].filter(Boolean).join(' ')+(offline?' · 离线缓存':'');initialData={format:'chuni-atlas-scores',formatVersion:1,player:'',snapshot:null,scores:[]};let active=initialData;try{const stored=localStorage.getItem(STORAGE_KEY);if(stored){const raw=JSON.parse(stored);active={...parseScores(raw),updatedAt:typeof raw.updatedAt==='string'&&!Number.isNaN(Date.parse(raw.updatedAt))?raw.updatedAt:null};$('update-status').textContent='';}}catch{$('update-status').textContent='本地成绩无法读取，可重新导入成绩。曲库仍可正常浏览。';}loadScores(active);initFilters();initImport();initPages();render();}).catch(()=>{if(page==='history')$('history-empty').textContent='曲库暂时加载失败，请刷新页面重试。';$('player-stats').textContent='曲库载入失败';$('results').replaceChildren(el('div','empty','曲库暂时加载失败，请刷新页面重试。'));});
 
 function importPlan(){
  if(!pendingImport)return null;
@@ -300,7 +301,7 @@ function autoSyncOwner(){
 }
 function updateLoginLink(){
  const login=document.querySelector('.atlas-nav-login');
- if(login&&autoSyncOwner())login.textContent='账号';
+ if(login&&storedAccountUser())login.textContent='账号';
 }
 updateLoginLink();
 async function syncAfterImport(expectedRaw,sequence,owner){
@@ -379,39 +380,6 @@ function chartCard(chart,card){
  button.append(cover,info,data);
  return button;
 }
-function initExportAvatar(){
- const preview=$('export-avatar-preview');
- const choose=$('choose-export-avatar');
- const reset=$('reset-export-avatar');
- const input=$('export-avatar-file');
- const status=$('export-avatar-status');
- const refresh=()=>{
-  const avatar=readAvatar();
-  preview.src=avatar||DEFAULT_AVATAR;
-  reset.hidden=!avatar;
- };
- refresh();
- choose.onclick=()=>input.click();
- input.onchange=async()=>{
-  const file=input.files[0];
-  input.value='';
-  if(!file)return;
-  choose.disabled=true;
-  reset.disabled=true;
-  status.textContent='';
-  try{
-   saveAvatar(await resizeAvatar(file));
-   refresh();
-   status.textContent='导出头像已更新';
-  }catch(error){status.textContent=error.message;}
-  finally{choose.disabled=false;reset.disabled=false;}
- };
- reset.onclick=()=>{
-  try{saveAvatar(null);refresh();status.textContent='已恢复默认头像';}
-  catch(error){status.textContent=error.message;}
- };
-}
-
 function imagePlayer(calculatedRating){
  const profile=currentData.player_profile??{};
  if(profile.rating==null&&calculatedRating==null&&currentData.scores.length){
@@ -422,7 +390,7 @@ function imagePlayer(calculatedRating){
  return {
   ...profile,rating,
   ratingLabel:profile.rating==null?'B50 RATING':'RATING',
-  name:currentData.player?.trim()||'',
+  name:accountDisplayName(storedAccountUser())||currentData.player?.trim()||'',
   avatar:readAvatar()||DEFAULT_AVATAR,
  };
 }

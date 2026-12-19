@@ -2,17 +2,33 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src https://*.supabase.co; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>成绩同步 · 中二谱面库</title>
+<title>账号 · 中二谱面库</title>
 <script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history">
-<link rel="stylesheet" href="b50.css?v=auto-sync-1">
-<script type="module" src="sync-page.mjs?v=auto-sync-1"></script>
+<link rel="stylesheet" href="b50.css?v=account-1">
+<script type="module" src="sync-page.mjs?v=account-1"></script>
 </head>
 <body data-page="sync">
 <header class="top"><a class="brand" href="./">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./">曲库</a><a href="rating.html">B30 / N20</a><a href="history.html">游玩记录</a></nav><button id="theme-toggle" class="theme-toggle" type="button" hidden><span>夜间模式</span></button></header>
-<main class="sync-main"><section class="sync-panel" aria-labelledby="sync-heading">
-<h1 id="sync-heading">登录与同步</h1>
+<main class="sync-main">
+<section class="sync-panel account-profile" aria-labelledby="account-heading">
+<h1 id="account-heading">账号</h1>
+<div class="export-avatar"><img id="export-avatar-preview" src="./uni-avatar.webp" alt="导出头像" width="56" height="56"><button id="choose-export-avatar" type="button">更换头像</button><button id="reset-export-avatar" type="button" hidden>恢复默认</button><input id="export-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden></div>
+<p class="sync-note">头像用于导出 PNG，仅保存在本机</p>
+<p id="export-avatar-status" role="status"></p>
+<form id="sync-profile" hidden>
+<label for="sync-username">用户名</label>
+<div class="sync-profile-fields import-actions sync-actions">
+<input id="sync-username" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="沿用导入成绩的玩家名">
+<button id="sync-save-name" type="submit">保存</button>
+</div>
+<p class="sync-note">用于导出 PNG，留空恢复默认。不改变 GitHub 登录名</p>
+<p id="sync-profile-status" role="status"></p>
+</form>
+</section>
+<section class="sync-panel" aria-labelledby="sync-heading">
+<h2 id="sync-heading">登录与成绩同步</h2>
 <p class="sync-note">用 GitHub 登录后，新导入的成绩和游玩记录会自动同步到你的账号。未登录时只存本机</p>
 <div class="import-actions sync-actions"><button id="sync-login" class="atlas-primary" type="button" hidden>用 GitHub 登录</button><button id="sync-preview" class="atlas-primary" type="button" hidden>预览合并</button><button id="sync-auto" type="button" hidden>开启自动同步</button><button id="sync-logout" type="button" hidden>退出登录</button><a href="./">返回曲库</a></div>
 <p><a class="sync-export" id="sync-export" href="#">导出本机成绩</a></p>
