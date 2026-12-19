@@ -158,5 +158,12 @@ body .completion{margin:9px 0;padding:8px 12px}
  .completion-label span{font-size:.65rem}
 }
 
-/* Keep the dark marker black, with a hairline for separation. */
-:root[data-theme="dark"] .b50-card[data-diff="4"]{box-shadow:inset 1px 0 0 #777b86;}
+/* ULTIMA uses a complete card border and a separate black difficulty stripe. */
+.b50-card[data-diff="4"]{
+  --ultima-frame:#525660;
+  border:1px solid var(--ultima-frame);
+  box-shadow:inset 3px 0 0 var(--ultima-stripe);
+  padding-inline-start:11px;
+}
+:root[data-theme="dark"] .b50-card[data-diff="4"]{--ultima-frame:#777b86;}
+.b50-card[data-diff="4"]:hover{border-color:var(--ultima-frame);}
