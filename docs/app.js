@@ -118,8 +118,7 @@ function details(c){
  const title=el('h2','',original.title);title.id='atlas-detail-title';
  const kind=el('div','atlas-detail-chart');
  const diff=el('strong','b50-diff',isWE?'WORLD’S END':original.difficulty);
- const level=(mate?original.mateLevel??original.level:original.level)||(isWE?[original.we,original.stars?'☆'+original.stars:null].filter(Boolean).join(' '):'—');
- kind.append(diff,el('span','','Lv. '+level),el('strong','atlas-detail-constant',isWE?'':official==null?'定数未确认':official.toFixed(1)));
+ kind.append(diff,el('strong','atlas-detail-constant',isWE?[original.we,original.stars?'☆'+original.stars:null].filter(Boolean).join(' '):official==null?'定数未确认':official.toFixed(1)));
  heading.append(title,el('p','atlas-detail-artist',original.artist||'曲师未收录'),kind,
    el('p','atlas-detail-meta',[original.version,original.genre].filter(Boolean).join(' · ')));
  head.append(cover,heading);
@@ -147,17 +146,12 @@ function details(c){
 
  const info=el('section','atlas-detail-info');info.append(el('h3','','谱面详细信息'));
  const rows=el('dl','atlas-detail-kv');
- let provenance=original.constantSource||'未收录';
- if(isWE)provenance='不适用';
- else if(mate)provenance=official==null?'Mate 快照 · 未确认':'Mate 版本快照';
- else if(provenance.startsWith('Mate snapshot'))provenance='沿用 Mate 快照 · 尚未独立复核';
- else if(official==null)provenance='未确认';
  const total=Number(original.notes?.total);
  const countNotes=Number.isSafeInteger(total)&&total>0;
  const breakdown=[['tap','TAP'],['hold','HOLD'],['slide','SLIDE'],['air','AIR'],['flick','FLICK']]
    .flatMap(([key,label])=>/^\d+$/.test(original.notes?.[key]??'')?[`${label} ${original.notes[key]}`]:[]).join(' · ');
  for(const [key,value] of [['谱师',original.designer||'未收录'],['总物量',countNotes?scoreText(total):'未收录'],
-  ['定数来源',provenance],['收录状态',original.playable===false?'已退出 · 保留记录':'可游玩'],['曲目 ID',String(original.songId)],['物量构成',breakdown]]){
+  ['曲目 ID',String(original.songId)],['物量构成',breakdown]]){
   if(value)rows.append(el('dt','',key),el('dd','',value));
  }
  info.append(rows);
@@ -166,17 +160,13 @@ function details(c){
  const bar=el('div','atlas-detail-sectionbar');bar.append(el('h3','','推分模拟器'));
  const defaultScore=PUSH_TARGETS.find(([,s])=>s>(record?.score??0))?.[1]??1010000;
  const reset=detailButton('重置','detail-text-button');
- reset.setAttribute('aria-label',record?'重置到个人最佳成绩及官方定数':'重置到默认目标及官方定数');bar.append(reset);sim.append(bar);
+ reset.setAttribute('aria-label',record?'重置到个人最佳成绩':'重置到默认目标');bar.append(reset);sim.append(bar);
  const quick=el('div','detail-presets'),targets=[];
  for(const [label,value] of PUSH_TARGETS){
   const b=detailButton(label,'detail-preset');b.onclick=()=>{score.value=value;update();};quick.append(b);targets.push([b,value]);
  }
  const form=el('div','detail-sim-inputs');const score=detailInput('detail-target','目标分数',1,1010000,defaultScore);
  const scoreLabel=el('label','detail-score-label','目标分数');scoreLabel.htmlFor=score.id;scoreLabel.append(score);form.append(scoreLabel);
- const constant=detailInput('detail-constant','手动定数',0.1,20,official);
- const constToggle=detailButton('','detail-text-button detail-constant-toggle');constToggle.setAttribute('aria-controls',constant.id);constToggle.setAttribute('aria-expanded','false');
- const constantWrap=el('div','detail-constant-wrap');constant.hidden=true;if(!isWE){constantWrap.append(constToggle,constant);form.append(constantWrap);}
- constToggle.onclick=()=>{constant.hidden=!constant.hidden;constToggle.setAttribute('aria-expanded',String(!constant.hidden));if(!constant.hidden)constant.focus();};
  sim.append(quick,form);
  const current=detailMetric('当前 Rating'),target=detailMetric('目标 Rating','detail-target-rating'),diffMetric=detailMetric('单曲变化');
  const summary=el('div','detail-rating-metrics');summary.setAttribute('aria-live','polite');summary.append(current.node,target.node,diffMetric.node);sim.append(summary);
@@ -220,11 +210,8 @@ function details(c){
  function update(){
   const value=readTarget();
   targets.forEach(([b,s])=>b.setAttribute('aria-pressed',String(s===value)));
-  const manual=constant.value!==''?Number(constant.value):null;
-  const exact=manual!=null&&Number.isFinite(manual)&&manual>0&&manual<=20&&Math.abs(manual*10-Math.round(manual*10))<1e-8;
-  constToggle.textContent='定数 '+(exact?manual.toFixed(1):'未确认')+(manual!==official&&exact?'（手动）':'')+' ▾';
   current.value.textContent=ratingText(!isWE&&record&&official!=null?calculateRating(official,record.score):null);
-  const calc=!isWE&&exact&&value!=null?calculateRating(manual,value):null;
+  const calc=!isWE&&official!=null&&value!=null?calculateRating(official,value):null;
   target.value.textContent=ratingText(calc);
   setDelta(diffMetric.value,calc!=null&&record&&official!=null?calc-calculateRating(official,record.score):null);
   summary.hidden=isWE;
@@ -232,7 +219,7 @@ function details(c){
   const notes=[];
   if(value==null)notes.push('分数须为 0–1,010,000 的整数');
   if(isWE)notes.push('WORLD’S END 不计 Rating');
-  else if(!exact)notes.push(manual==null?'定数未确认，可手动输入试算':'定数须为 0.1–20.0，最多一位小数');
+  else if(official==null&&!projection?.reason)notes.push('定数未确认，暂不计算 Rating');
   if(projection&&value!=null){
    if(projection.reason)notes.push(projection.reason);
    else{
@@ -246,15 +233,14 @@ function details(c){
     }
     result.append(deltas);
     if(p.PBProtected)notes.push('目标低于个人最佳，榜单保留原成绩');
-    if(exact&&manual!==official)notes.push('榜单仍按所选版本曲库定数计算');
     if(currentData.coverage==='partial')notes.push('仅按已导入成绩估算');
    }
   }
   simNote.textContent=notes.join(' · ');
   renderTolerance(value);
  }
- reset.onclick=()=>{score.value=record?.score??defaultScore;constant.value=official??'';constant.hidden=true;constToggle.setAttribute('aria-expanded','false');update();};
- score.oninput=update;constant.oninput=update;update();
+ reset.onclick=()=>{score.value=record?.score??defaultScore;update();};
+ score.oninput=update;update();
  root.replaceChildren(head,personal,controls,info);
  if(!dialog.open)dialog.showModal();
  root.scrollTop=0;
