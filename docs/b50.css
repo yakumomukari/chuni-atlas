@@ -161,9 +161,10 @@ body .completion{margin:9px 0;padding:8px 12px}
 /* ULTIMA uses a complete card border and a separate black difficulty stripe. */
 .b50-card[data-diff="4"]{
   --ultima-frame:#525660;
+  --ultima-inner-edge:#6c707a;
   border:1px solid var(--ultima-frame);
-  box-shadow:inset 3px 0 0 var(--ultima-stripe);
+  box-shadow:inset 3px 0 0 var(--ultima-stripe), inset 4px 0 0 var(--ultima-inner-edge);
   padding-inline-start:11px;
 }
-:root[data-theme="dark"] .b50-card[data-diff="4"]{--ultima-frame:#777b86;}
+:root[data-theme="dark"] .b50-card[data-diff="4"]{--ultima-frame:#777b86;--ultima-inner-edge:#777b86;}
 .b50-card[data-diff="4"]:hover{border-color:var(--ultima-frame);}
