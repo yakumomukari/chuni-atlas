@@ -16,7 +16,7 @@ import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './s
 const $ = id => document.getElementById(id);
 const DIFFICULTIES = [['','全部'],['BASIC','BASIC'],['ADVANCED','ADVANCED'],['EXPERT','EXPERT'],['MASTER','MASTER'],['ULTIMA','ULTIMA'],['WORLDS_END',"WORLD’S END"]];
 const params = new URLSearchParams(location.search);
-let state = {difficulty:params.get('difficulty')??'MASTER',level:params.get('level')??'14+',constant:params.get('constant')??'',version:params.get('version')??'',q:params.get('q')??'',sort:'level-desc',achievement:params.get('achievement')??'',page:1};
+let state = {difficulty:params.get('difficulty')??'MASTER',level:params.get('level')??(params.has('constant')?'':'14+'),constant:params.get('constant')??'',version:params.get('version')??'',q:params.get('q')??'',sort:'level-desc',achievement:params.get('achievement')??'',page:1};
 let all = [], filtered = [], view='grid', scoreMap=new Map();
 let currentData=null, initialData=null, pendingImport=null;
 const PAGE_SIZE = 50;
@@ -27,7 +27,6 @@ function point(c){return c.constant??numericLevel(c.level);}
 function updateURL(){const p=new URLSearchParams();for(const k of ['difficulty','level','constant','version','q','achievement'])if(state[k]||k==='difficulty'||k==='level')p.set(k,state[k]);history.replaceState(null,'',location.pathname+(p.size?'?'+p:''));}
 function initFilters(){
   DIFFICULTIES.forEach(([value,label])=>{const b=el('button','',label);b.type='button';b.dataset.value=value;b.onclick=()=>{state.difficulty=value;state.page=1;render();};$('difficulty').append(b);});
-  ['','12','12+','13','13+','14','14+','15','15+','16'].forEach(value=>{const b=el('button','',value||'全部');b.dataset.value=value;b.onclick=()=>{state.level=value;state.constant='';state.page=1;render();};$('level-pills').append(b);});
   [...new Set(all.map(c=>c.level).filter(Boolean))].sort((a,b)=>numericLevel(a)-numericLevel(b)).forEach(value=>{$('level').add(new Option(value,value));});
   const chronology=VERSIONS;const versions=[...new Set(all.map(c=>c.version).filter(Boolean))].sort((a,b)=>chronology.indexOf(b)-chronology.indexOf(a));versions.forEach(value=>$('version').add(new Option(value,value)));
   if(!DIFFICULTIES.some(([v])=>v===state.difficulty))state.difficulty='';
@@ -36,22 +35,34 @@ function initFilters(){
   $('search').value=state.q;
   $('search').oninput=()=>{state.q=$('search').value;state.page=1;render();};
   $('version').onchange=()=>{state.version=$('version').value;state.page=1;render();};
-  $('level').onchange=()=>{state.level=$('level').value;state.constant='';state.page=1;render();};
-  [...new Set(all.map(c=>c.constant).filter(v=>v!==null&&v!==undefined))].sort((a,b)=>a-b).forEach(v=>$('constant-filter').add(new Option(v.toFixed(1),v.toFixed(1))));
-  if(![...$('constant-filter').options].some(o=>o.value===state.constant))state.constant='';
-  if(state.constant)state.level='';
-  $('constant-filter').onchange=()=>{state.constant=$('constant-filter').value;if(state.constant)state.level='';state.page=1;render();};
+  $('level').onchange=()=>{state.level=$('level').value;state.page=1;render();};
+
+  $('constant-filter').onchange=()=>{state.constant=$('constant-filter').value;state.page=1;render();};
   $('achievement').value=state.achievement;
   $('achievement').onchange=()=>{state.achievement=$('achievement').value;state.page=1;render();};
   $('sort').onchange=()=>{state.sort=$('sort').value;state.page=1;render();};
   $('reset').onclick=()=>{state={difficulty:'',level:'',constant:'',version:'',q:'',sort:'level-desc',achievement:'',page:1};$('search').value='';$('sort').value=state.sort;$('achievement').value='';render();};
   for(const v of ['grid','list'])$(v+'-view').onclick=()=>{view=v;$('results').classList.toggle('list',v==='list');for(const other of ['grid','list']){$(other+'-view').classList.toggle('selected',other===v);$(other+'-view').setAttribute('aria-pressed',String(other===v));}render();};
 }
+function updateConstantOptions(charts){
+  const menu=$('constant-filter'),regular=charts.filter(c=>c.difficultyIndex!==5);
+  const actual=[...new Set(regular.map(c=>c.constant).filter(Number.isFinite))].sort((a,b)=>a-b).map(n=>n.toFixed(1));
+  const values=['',...actual,...(regular.some(c=>c.constant==null&&(!state.level||c.playable!==false))?['unknown']:[])];
+  if(!values.includes(state.constant))state.constant='';
+  if(values.join('|')!==menu.dataset.options){
+    menu.replaceChildren(...values.map(v=>new Option(v===''?'全部定数':v==='unknown'?'未收录':v,v)));
+    menu.dataset.options=values.join('|');
+  }
+  menu.disabled=values.length===1;
+  menu.value=state.constant;
+}
 function render(){
   if(page==='rating'){renderBestLists();return;}
   if(page==='history'){renderPlayHistory(currentData.playlogs??[],all,details);return;}
   const q=state.q.trim().toLocaleLowerCase();
-  const scope=all.filter(c=>(!state.difficulty||c.difficulty===state.difficulty)&&(!state.level||c.level===state.level)&&(!state.constant||(state.constant==='unknown'?c.constant===null:c.constant!==null&&Math.round(c.constant*10)===Math.round(Number(state.constant)*10)))&&(!state.version||c.version===state.version)&&(!q||[c.title,c.artist,c.songId].some(v=>String(v??'').toLocaleLowerCase().includes(q))));
+  const scopeByLevel=all.filter(c=>(!state.difficulty||c.difficulty===state.difficulty)&&(!state.level||c.level===state.level)&&(!state.version||c.version===state.version));
+  updateConstantOptions(scopeByLevel);
+  const scope=scopeByLevel.filter(c=>(!state.constant||(state.constant==='unknown'?c.difficultyIndex!==5&&c.constant==null:c.constant!=null&&Math.round(c.constant*10)===Math.round(Number(state.constant)*10)))&&(!q||[c.title,c.artist,c.songId].some(v=>String(v??'').toLocaleLowerCase().includes(q))));
   renderCompletion(scope);
   filtered=scope.filter(matchesAchievement);
   if (/^(score|rating)-/.test(state.sort)) {
@@ -62,7 +73,7 @@ function render(){
   const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));state.page=Math.min(state.page,pages);
   $('count').textContent=filtered.length.toLocaleString();
   $('version').value=state.version;$('level').value=state.level;$('constant-filter').value=state.constant;
-  for(const id of ['difficulty','level-pills'])for(const b of $(id).children){const active=b.dataset.value===state[id==='difficulty'?'difficulty':'level'];b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
+  for(const b of $('difficulty').children){const active=b.dataset.value===state.difficulty;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
   const start=(state.page-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);$('range').textContent=filtered.length?`${start+1}—${end} / ${filtered.length}`:'0 / 0';
   $('results').replaceChildren();
   if(!filtered.length)$('results').append(el('div','empty','无匹配谱面'));
