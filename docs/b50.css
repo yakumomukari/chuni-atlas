@@ -168,3 +168,10 @@ body .completion{margin:9px 0;padding:8px 12px}
 }
 :root[data-theme="dark"] .b50-card[data-diff="4"]{--ultima-frame:#777b86;--ultima-inner-edge:#777b86;}
 .b50-card[data-diff="4"]:hover{border-color:var(--ultima-frame);}
+
+/* WORLD’S END: rainbow frame only, with the existing solid card surface. */
+.b50-card[data-diff="5"],.b50-card[data-diff="5"]:hover{
+  border-color:transparent;
+  background:linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(118deg,#ef7888 0%,#e8aa64 18%,#d5c45e 32%,#64b890 49%,#59afcf 65%,#8495e8 81%,#cb80c8 100%) border-box;
+}
