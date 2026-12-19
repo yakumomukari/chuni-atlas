@@ -1,23 +1,22 @@
+import {mountBoard} from './b50-board.mjs?v=4';
 import {loadCatalog} from './catalog-cache.mjs';
 import {showJacket} from './jacket-assets.mjs';
 import {mergePlaylogs} from './playlog-data.mjs';
 import {renderPlayHistory} from './play-history.mjs?v=assets-2';
 import {parseScoreFile} from './csv-import.mjs?v=play-history';
 import {summarizeProgress} from './progress.mjs';
-import {buildBestLists,VERSIONS} from './best-lists.mjs?v=half-up-1';
+import {buildBestLists,VERSIONS,makePushProjection} from './best-lists.mjs?v=detail-1';
 import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=assets-2';
 import {presentBestCard,presentChartCard,rankFor} from './best-card.mjs?v=fc-badge';
 import {DEFAULT_AVATAR,readAvatar,resizeAvatar,saveAvatar} from './export-avatar.mjs?v=assets-2';
 import {recordRating,sortByRecord} from './library-sort.mjs?v=half-up-1';
-import {calculateRating} from './rating.mjs?v=half-up-1';
+import {calculateRating,judgmentTolerance} from './rating.mjs?v=detail-1';
 import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './score-data.mjs?v=play-history';
 'use strict';
 const $ = id => document.getElementById(id);
 const DIFFICULTIES = [['','全部'],['BASIC','BASIC'],['ADVANCED','ADVANCED'],['EXPERT','EXPERT'],['MASTER','MASTER'],['ULTIMA','ULTIMA'],['WORLDS_END',"WORLD’S END"]];
-const COLORS = ['#547d61','#b28b43','#aa594c','#825090','#454e55','#64689b'];
-const TILES = ['#758068','#706c88','#a16f5b','#5f7d81','#90835e','#777b8d','#8a6f7e','#5f786d'];
 const params = new URLSearchParams(location.search);
-let state = {difficulty:params.get('difficulty')??'MASTER',level:params.get('level')??'14+',constant:params.get('constant')??'',version:params.get('version')??'',q:params.get('q')??'',sort:'level-desc',achievement:params.get('achievement')??'',page:1};
+let state = {difficulty:params.get('difficulty')??'MASTER',level:params.get('level')??(params.has('constant')?'':'14+'),constant:params.get('constant')??'',version:params.get('version')??'',q:params.get('q')??'',sort:'level-desc',achievement:params.get('achievement')??'',page:1};
 let all = [], filtered = [], view='grid', scoreMap=new Map();
 let currentData=null, initialData=null, pendingImport=null;
 const PAGE_SIZE = 50;
@@ -28,7 +27,6 @@ function point(c){return c.constant??numericLevel(c.level);}
 function updateURL(){const p=new URLSearchParams();for(const k of ['difficulty','level','constant','version','q','achievement'])if(state[k]||k==='difficulty'||k==='level')p.set(k,state[k]);history.replaceState(null,'',location.pathname+(p.size?'?'+p:''));}
 function initFilters(){
   DIFFICULTIES.forEach(([value,label])=>{const b=el('button','',label);b.type='button';b.dataset.value=value;b.onclick=()=>{state.difficulty=value;state.page=1;render();};$('difficulty').append(b);});
-  ['','12','12+','13','13+','14','14+','15','15+','16'].forEach(value=>{const b=el('button','',value||'全部');b.dataset.value=value;b.onclick=()=>{state.level=value;state.constant='';state.page=1;render();};$('level-pills').append(b);});
   [...new Set(all.map(c=>c.level).filter(Boolean))].sort((a,b)=>numericLevel(a)-numericLevel(b)).forEach(value=>{$('level').add(new Option(value,value));});
   const chronology=VERSIONS;const versions=[...new Set(all.map(c=>c.version).filter(Boolean))].sort((a,b)=>chronology.indexOf(b)-chronology.indexOf(a));versions.forEach(value=>$('version').add(new Option(value,value)));
   if(!DIFFICULTIES.some(([v])=>v===state.difficulty))state.difficulty='';
@@ -37,22 +35,34 @@ function initFilters(){
   $('search').value=state.q;
   $('search').oninput=()=>{state.q=$('search').value;state.page=1;render();};
   $('version').onchange=()=>{state.version=$('version').value;state.page=1;render();};
-  $('level').onchange=()=>{state.level=$('level').value;state.constant='';state.page=1;render();};
-  [...new Set(all.map(c=>c.constant).filter(v=>v!==null&&v!==undefined))].sort((a,b)=>a-b).forEach(v=>$('constant-filter').add(new Option(v.toFixed(1),v.toFixed(1))));
-  if(![...$('constant-filter').options].some(o=>o.value===state.constant))state.constant='';
-  if(state.constant)state.level='';
-  $('constant-filter').onchange=()=>{state.constant=$('constant-filter').value;if(state.constant)state.level='';state.page=1;render();};
+  $('level').onchange=()=>{state.level=$('level').value;state.page=1;render();};
+
+  $('constant-filter').onchange=()=>{state.constant=$('constant-filter').value;state.page=1;render();};
   $('achievement').value=state.achievement;
   $('achievement').onchange=()=>{state.achievement=$('achievement').value;state.page=1;render();};
   $('sort').onchange=()=>{state.sort=$('sort').value;state.page=1;render();};
   $('reset').onclick=()=>{state={difficulty:'',level:'',constant:'',version:'',q:'',sort:'level-desc',achievement:'',page:1};$('search').value='';$('sort').value=state.sort;$('achievement').value='';render();};
   for(const v of ['grid','list'])$(v+'-view').onclick=()=>{view=v;$('results').classList.toggle('list',v==='list');for(const other of ['grid','list']){$(other+'-view').classList.toggle('selected',other===v);$(other+'-view').setAttribute('aria-pressed',String(other===v));}render();};
 }
+function updateConstantOptions(charts){
+  const menu=$('constant-filter'),regular=charts.filter(c=>c.difficultyIndex!==5);
+  const actual=[...new Set(regular.map(c=>c.constant).filter(Number.isFinite))].sort((a,b)=>a-b).map(n=>n.toFixed(1));
+  const values=['',...actual,...(regular.some(c=>c.constant==null&&(!state.level||c.playable!==false))?['unknown']:[])];
+  if(!values.includes(state.constant))state.constant='';
+  if(values.join('|')!==menu.dataset.options){
+    menu.replaceChildren(...values.map(v=>new Option(v===''?'全部定数':v==='unknown'?'未收录':v,v)));
+    menu.dataset.options=values.join('|');
+  }
+  menu.disabled=values.length===1;
+  menu.value=state.constant;
+}
 function render(){
   if(page==='rating'){renderBestLists();return;}
   if(page==='history'){renderPlayHistory(currentData.playlogs??[],all,details);return;}
   const q=state.q.trim().toLocaleLowerCase();
-  const scope=all.filter(c=>(!state.difficulty||c.difficulty===state.difficulty)&&(!state.level||c.level===state.level)&&(!state.constant||(state.constant==='unknown'?c.constant===null:c.constant!==null&&Math.round(c.constant*10)===Math.round(Number(state.constant)*10)))&&(!state.version||c.version===state.version)&&(!q||[c.title,c.artist,c.songId].some(v=>String(v??'').toLocaleLowerCase().includes(q))));
+  const scopeByLevel=all.filter(c=>(!state.difficulty||c.difficulty===state.difficulty)&&(!state.level||c.level===state.level)&&(!state.version||c.version===state.version));
+  updateConstantOptions(scopeByLevel);
+  const scope=scopeByLevel.filter(c=>(!state.constant||(state.constant==='unknown'?c.difficultyIndex!==5&&c.constant==null:c.constant!=null&&Math.round(c.constant*10)===Math.round(Number(state.constant)*10)))&&(!q||[c.title,c.artist,c.songId].some(v=>String(v??'').toLocaleLowerCase().includes(q))));
   renderCompletion(scope);
   filtered=scope.filter(matchesAchievement);
   if (/^(score|rating)-/.test(state.sort)) {
@@ -63,13 +73,13 @@ function render(){
   const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));state.page=Math.min(state.page,pages);
   $('count').textContent=filtered.length.toLocaleString();
   $('version').value=state.version;$('level').value=state.level;$('constant-filter').value=state.constant;
-  for(const id of ['difficulty','level-pills'])for(const b of $(id).children){const active=b.dataset.value===state[id==='difficulty'?'difficulty':'level'];b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
+  for(const b of $('difficulty').children){const active=b.dataset.value===state.difficulty;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
   const start=(state.page-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);$('range').textContent=filtered.length?`${start+1}—${end} / ${filtered.length}`:'0 / 0';
   $('results').replaceChildren();
   if(!filtered.length)$('results').append(el('div','empty','无匹配谱面'));
   const pageCharts=filtered.slice(start,end);
   for(const chart of pageCharts) {
-    $('results').append(view==='list'?listCard(chart):chartCard(chart,presentLibraryCard(chart)));
+    $('results').append(chartCard(chart,presentLibraryCard(chart)));
   }
   const pageNumber=state.page;
   bindImageDownload('library',pageCharts.length>0,`曲库-第${pageNumber}页.png`,()=>{
@@ -86,24 +96,185 @@ function render(){
   }
   updateURL();
 }
-function listCard(c){
-  const node=el('button','card');node.type='button';node.setAttribute('aria-label',`${c.title} · ${c.difficulty} · ${c.level||'WE'}，查看详情`);
-  const color=COLORS[c.difficultyIndex]||COLORS[5];node.style.setProperty('--difficulty',color);node.style.setProperty('--tile',TILES[(Number(c.songId)*7+c.difficultyIndex)%TILES.length]);
-  const jacket=el('div','jacket');jacket.setAttribute('aria-label','曲绘占位');jacket.append(el('span','chart-badge',c.level||(c.we+' ☆'+c.stars)));
-  if(c.jacket){const image=el('img','jacket-image');image.alt=c.title+' 曲绘';image.loading='lazy';image.decoding='async';jacket.prepend(image);showJacket(image,c,()=>{jacket.classList.add('has-artwork');jacket.setAttribute('aria-label',c.title+' 曲绘');},()=>{image.remove();jacket.classList.remove('has-artwork');jacket.setAttribute('aria-label','曲绘暂缺，显示占位图');});}
-  const info=el('div','card-info'), labels=el('div','card-label');labels.append(el('span','difficulty-label',c.difficulty.replace('WORLDS_END',"WORLD’S END")),el('span','constant',c.constant===null?'定数 —':c.constant.toFixed(1)));const foot=el('div','card-version');foot.append(el('span','',c.version||'版本未知'));info.append(labels,el('h3','card-title',c.title),scoreBlock(c,'------'),foot);node.append(jacket,info);node.onclick=()=>details(c);return node;
+const PUSH_TARGETS=[['S',975000],['S+',990000],['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000],['理论',1010000]];
+const scoreText=n=>n.toLocaleString('en-US');
+const ratingText=n=>n==null?'—':n.toFixed(2);
+function detailButton(label,cls){const b=el('button',cls,label);b.type='button';return b;}
+function detailInput(id,label,step,max,value){
+ const n=el('input','detail-input');n.id=id;n.type='number';n.inputMode=step===1?'numeric':'decimal';
+ n.min=step===1?'0':'0.1';n.max=String(max);n.step=String(step);n.value=value??'';n.setAttribute('aria-label',label);return n;
+}
+function detailMetric(label,cls){
+ const node=el('div','detail-metric'+(cls?' '+cls:'')),value=el('output','detail-number','—');
+ node.append(el('small','',label),value);return {node,value};
+}
+function setDelta(node,value){
+ const cents=value==null?null:Math.round(value*100);
+ node.dataset.delta=cents>0?'gain':cents<0?'loss':'flat';
+ node.textContent=cents==null?'—':(cents>0?'+':'')+(cents/100).toFixed(2);
 }
 function details(c){
-  const root=$('detail-content');root.replaceChildren(el('div','detail-kicker',`ID ${c.songId} · ${c.difficulty}`),el('h2','detail-title',c.title),el('p','detail-artist',c.artist||'作曲者未收录'));
-  const g=el('div','detail-grid');for(const [key,value] of [['等级',c.level||(c.we+' ☆'+c.stars)],['定数',c.constant===null?'未确认':c.constant.toFixed(1)+(c.constantSource?.startsWith('Mate snapshot')?' · 沿用 Mate':'')],['初出版本',c.version||'未知'],['当前收录',c.playable===false?'已退出 · 保留记录':'可游玩'],['分类',c.genre||'未知'],['谱师',c.designer||'未收录'],['总物量',c.notes?.total||'未收录']]){const item=el('div');item.append(el('small','',key),el('strong','',String(value)));g.append(item);}const personal=el('section','detail-score');personal.append(el('small','','个人最佳成绩'),scoreBlock(c));const record=getScore(c);if(record)personal.append(el('p','detail-score-note',`${record.play_count_known===false?'':`游玩 ${record.play_count} 次 · `}FC：${record.fc_including_aj?'已达成':'未达成'} · AJ：${record.aj?'已达成':'未达成'}`));root.append(personal,ratingCalculator(c),g);$('detail').showModal();
+ const dialog=$('detail'),root=$('detail-content'),original=all.find(x=>x.difficultyIndex===c.difficultyIndex&&Number(x.songId)===Number(c.songId))??c;
+ const version=$('new-version').value;
+ const mate=version==='Mate'&&Object.hasOwn(original,'mateConstant');
+ const official=(mate?original.mateConstant:original.constant)??null;
+ const isWE=original.difficultyIndex===5;
+ const record=getScore(original),scores=currentData.scores;
+ const projection=scores.length&&!isWE?makePushProjection(all,scores,version,original):null;
+ const cover=el('div','atlas-detail-cover b50-cover',String(original.title).slice(0,1));
+ const image=el('img');image.alt='';image.decoding='async';image.hidden=true;cover.append(image);
+ showJacket(image,original,()=>{image.hidden=false;},()=>{image.hidden=true;});
+ const head=el('section','atlas-detail-head b50-card');head.dataset.diff=String(original.difficultyIndex);
+ const heading=el('div','atlas-detail-heading');
+ const title=el('h2','',original.title);title.id='atlas-detail-title';
+ const kind=el('div','atlas-detail-chart');
+ const diff=el('strong','b50-diff',isWE?'WORLD’S END':original.difficulty);
+ kind.append(diff,el('strong','atlas-detail-constant',isWE?[original.we,original.stars?'☆'+original.stars:null].filter(Boolean).join(' '):official==null?'定数未确认':official.toFixed(1)));
+ heading.append(title,el('p','atlas-detail-artist',original.artist||'曲师未收录'),kind,
+   el('p','atlas-detail-meta',[original.version,original.genre].filter(Boolean).join(' · ')));
+ head.append(cover,heading);
+
+ const personal=el('section','atlas-detail-pb');
+ personal.append(el('h3','','个人最佳成绩'));
+ if(record){
+  const line=el('div','atlas-pb-line'),left=el('div','atlas-pb-score'),right=el('div','atlas-pb-rating');
+  const rank=rankFor(record.score),badge=el('span','atlas-badge',rank);badge.dataset.achievement=rank;
+  left.append(el('strong','detail-number',scoreText(record.score)),badge);
+  right.append(el('small','','单曲 Rating'),el('strong','detail-number',official==null||isWE?'—':ratingText(calculateRating(official,record.score))));
+  line.append(left,right);personal.append(line);
+  const flags=el('div','atlas-pb-flags');
+  for(const [label,achieved] of [['FC',record.fc_including_aj||record.aj],['AJ',record.aj]]){
+   const b=el('span','atlas-badge',label);if(achieved)b.dataset.achievement=label;else b.dataset.inactive='true';
+   b.setAttribute('aria-label',label+(achieved?' 已达成':' 未达成'));flags.append(b);
+  }
+  if(record.play_count_known!==false&&Number.isInteger(record.play_count))flags.append(el('small','',`游玩 ${record.play_count} 次`));
+  personal.append(flags);
+ }else{
+  const empty=el('div','atlas-detail-empty');empty.append(el('span','',scores.length?'暂无这张谱面的成绩':'尚未导入成绩'));
+  if(!scores.length){const imp=detailButton('导入成绩','detail-text-button');imp.onclick=()=>{dialog.close();$('choose-file').click();};empty.append(imp);}
+  personal.append(empty);
+ }
+
+ const info=el('section','atlas-detail-info');info.append(el('h3','','谱面详细信息'));
+ const rows=el('dl','atlas-detail-kv');
+ const total=Number(original.notes?.total);
+ const countNotes=Number.isSafeInteger(total)&&total>0;
+ const breakdown=[['tap','TAP'],['hold','HOLD'],['slide','SLIDE'],['air','AIR'],['flick','FLICK']]
+   .flatMap(([key,label])=>/^\d+$/.test(original.notes?.[key]??'')?[`${label} ${original.notes[key]}`]:[]).join(' · ');
+ for(const [key,value] of [['谱师',original.designer||'未收录'],['总物量',countNotes?scoreText(total):'未收录'],
+  ['曲目 ID',String(original.songId)],['物量构成',breakdown]]){
+  if(value)rows.append(el('dt','',key),el('dd','',value));
+ }
+ info.append(rows);
+
+ const controls=el('div','atlas-detail-tools'),sim=el('section','atlas-detail-sim');
+ const bar=el('div','atlas-detail-sectionbar');bar.append(el('h3','','推分模拟器'));
+ const defaultScore=PUSH_TARGETS.find(([,s])=>s>(record?.score??0))?.[1]??1010000;
+ const reset=detailButton('重置','detail-text-button');
+ reset.setAttribute('aria-label',record?'重置到个人最佳成绩':'重置到默认目标');bar.append(reset);sim.append(bar);
+ const quick=el('div','detail-presets'),targets=[];
+ for(const [label,value] of PUSH_TARGETS){
+  const b=detailButton(label,'detail-preset');b.onclick=()=>{score.value=value;update();};quick.append(b);targets.push([b,value]);
+ }
+ const form=el('div','detail-sim-inputs');const score=detailInput('detail-target','目标分数',1,1010000,defaultScore);
+ const scoreLabel=el('label','detail-score-label','目标分数');scoreLabel.htmlFor=score.id;scoreLabel.append(score);form.append(scoreLabel);
+ sim.append(quick,form);
+ const current=detailMetric('当前 Rating'),target=detailMetric('目标 Rating','detail-target-rating'),diffMetric=detailMetric('单曲变化');
+ const summary=el('div','detail-rating-metrics');summary.setAttribute('aria-live','polite');summary.append(current.node,target.node,diffMetric.node);sim.append(summary);
+ const result=el('div','detail-projection');result.setAttribute('aria-live','polite');sim.append(result);
+ const simNote=el('p','detail-inline-note');simNote.setAttribute('role','status');sim.append(simNote);
+ controls.append(sim);
+
+
+ if(countNotes){
+  const tolerance=el('details','atlas-detail-tolerance'),summary=el('summary','','容错计算器');
+  summary.append(el('small','',`${scoreText(total)} 物量`));tolerance.append(summary);
+  const body=el('div','detail-tolerance-body');
+  const grid=el('div','detail-tolerance-grid'),counts=[],remaining=[];
+  for(const [i,label] of ['JUST（小 J）','ATTACK','MISS'].entries()){
+   const col=el('label','detail-judgment');col.append(el('strong','',label));
+   const input=detailInput('detail-judge-'+i,label+' 数量',1,total,0);
+   counts.push(input);col.append(input);
+   const left=el('small','','');remaining.push(left);col.append(left);grid.append(col);
+  }
+  const estimate=el('div','detail-tolerance-est');estimate.setAttribute('aria-live','polite');
+  const goal=detailInput('detail-tolerance-target','目标分数（选填）',1,1010000,'');
+  goal.placeholder='如 1009000';
+  const goalLabel=el('label','detail-score-label','目标分数（选填）');goalLabel.append(goal);
+  const gap=el('div','detail-tolerance-est');gap.setAttribute('aria-live','polite');
+  const hint=el('p','detail-inline-note','未填判定按 JUSTICE CRITICAL 计，每项容错单独计算');
+  body.append(grid,estimate,goalLabel,gap,hint);
+  tolerance.append(body);controls.append(tolerance);
+  function updateJudgments(){
+   const hasGoal=goal.value!==''||goal.validity.badInput;
+   const validGoal=hasGoal&&goal.validity.valid;
+   gap.hidden=!hasGoal;gap.textContent='';gap.dataset.delta='flat';
+   hint.hidden=true;
+   for(const left of remaining)left.textContent='';
+   try{
+    if(counts.some(n=>!n.validity.valid))throw Error();
+    const r=judgmentTolerance(total,validGoal?Number(goal.value):0,counts.map(n=>Number(n.value)));
+    estimate.textContent='预计总分 '+scoreText(r.score);estimate.dataset.delta='flat';
+    if(!hasGoal)return;
+    if(!validGoal){gap.textContent='目标分数须为 0–1,010,000 的整数';gap.dataset.delta='loss';return;}
+    gap.textContent=r.margin<0?'还差 '+scoreText(-r.margin)+' 分':r.margin===0?'刚好达到目标':'高出目标 '+scoreText(r.margin)+' 分';
+    gap.dataset.delta=r.margin<0?'loss':r.margin>0?'gain':'flat';
+    if(r.margin>=0){
+     hint.hidden=false;
+     r.remaining.forEach((n,i)=>remaining[i].textContent='还可 +'+scoreText(n));
+    }
+   }catch{
+    estimate.textContent='判定须为非负整数，合计不能超过总物量';estimate.dataset.delta='loss';
+    gap.hidden=true;
+   }
+  }
+  for(const input of [...counts,goal])input.oninput=updateJudgments;
+  updateJudgments();
+ }
+ function readTarget(){const n=Number(score.value);return score.value!==''&&Number.isInteger(n)&&n>=0&&n<=1010000?n:null;}
+ function update(){
+  const value=readTarget();
+  targets.forEach(([b,s])=>b.setAttribute('aria-pressed',String(s===value)));
+  current.value.textContent=ratingText(!isWE&&record&&official!=null?calculateRating(official,record.score):null);
+  const calc=!isWE&&official!=null&&value!=null?calculateRating(official,value):null;
+  target.value.textContent=ratingText(calc);
+  setDelta(diffMetric.value,calc!=null&&record&&official!=null?calc-calculateRating(official,record.score):null);
+  summary.hidden=isWE;
+  result.replaceChildren();
+  const notes=[];
+  if(value==null)notes.push('分数须为 0–1,010,000 的整数');
+  if(isWE)notes.push('WORLD’S END 不计 Rating');
+  else if(official==null&&!projection?.reason)notes.push('定数未确认，暂不计算 Rating');
+  if(projection&&value!=null){
+   if(projection.reason)notes.push(projection.reason);
+   else{
+    const p=projection.project(value),status=el('div','detail-pool-status');
+    status.append(el('strong','',`${projection.pool} · 第 ${p.rank} 名`),el('span','',projection.version));
+    result.append(status);
+    if(p.rank>p.limit)result.append(el('p','detail-inline-note',p.minScore==null?'此定数下理论值也无法入榜':`入榜需 ${scoreText(p.minScore)}（还差 ${scoreText(p.minScore-value)} 分）`));
+    const deltas=el('div','detail-pool-deltas');
+    for(const [label,delta] of [[projection.pool+' 均值',p.poolDelta],['总 Rating',p.totalDelta]]){
+     const m=detailMetric(label);setDelta(m.value,delta);deltas.append(m.node);
+    }
+    result.append(deltas);
+    if(p.PBProtected)notes.push('目标低于个人最佳，榜单保留原成绩');
+    if(currentData.coverage==='partial')notes.push('仅按已导入成绩估算');
+   }
+  }
+  simNote.textContent=notes.join(' · ');
+ }
+ reset.onclick=()=>{score.value=record?.score??defaultScore;update();};
+ score.oninput=update;update();
+ root.replaceChildren(head,personal,controls,info);
+ if(!dialog.open)dialog.showModal();
+ root.scrollTop=0;
 }
 $('close-dialog').onclick=()=>$('detail').close();$('detail').onclick=e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}};
 document.addEventListener('keydown',e=>{if(page==='library'&&e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('detail').open){e.preventDefault();$('search').focus();}});
 function getScore(c){return scoreMap.get(`${Number(c.songId)}:${c.difficultyIndex}`);}
 function matchesAchievement(c){const s=getScore(c);switch(state.achievement){case 'played':return !!s;case 'unplayed':return !s;case 's':return !!s&&s.score>=975000;case 'sss':return !!s&&s.score>=1007500;case 'fc':return !!s&&s.fc_including_aj;case 'aj':return !!s&&s.aj;default:return true;}}
-function scoreBlock(c,emptyScore='—'){const s=getScore(c),block=el('div','score-block');if(!s){block.append(el('span','no-score',emptyScore));return block;}const top=el('div','score-top');top.append(el('strong','score-value',s.score.toLocaleString('en-US')),el('span','rank-badge'+(s.score>=1007500?' rank-gold':''),rankFor(s.score)));const badges=el('div','score-flags');if(s.fc_including_aj)badges.append(el('span','fc-badge','FC'));if(s.aj)badges.append(el('span','aj-badge','AJ'));block.append(top,badges);const rating=recordRating(c,s);if(rating!==null)block.append(el('span','preview-rating','Rating '+rating.toFixed(2)));return block;}
 function loadScores(data){currentData=data;$('player-name').textContent=data.player?`${data.player} 的成绩`:'我的成绩';$('backup-scores').disabled=!data.scores.length;$('restore-default').disabled=!data.scores.length;$('data-date').textContent=(data.updatedAt?`本地更新 · ${new Date(data.updatedAt).toLocaleString('zh-CN')}`:(data.snapshot?`${data.snapshot} 快照`:'未导入'))+(data.coverage==='partial'?' · 部分成绩':'');scoreMap=new Map(data.scores.filter(s=>!s.unmatched).map(s=>[`${s.music_id}:${s.difficulty_index}`,s]));const keys=new Set(all.map(c=>`${Number(c.songId)}:${c.difficultyIndex}`));const missing=data.scores.filter(s=>s.unmatched||!keys.has(`${s.music_id}:${s.difficulty_index}`));const stats=[['已玩谱面',data.scores.length],['S 及以上',data.scores.filter(s=>s.score>=975000).length],['SSS 及以上',data.scores.filter(s=>s.score>=1007500).length],['FC · 含 AJ',data.scores.filter(s=>s.fc_including_aj).length],['AJ',data.scores.filter(s=>s.aj).length]];$('player-stats').replaceChildren();for(const [label,count]of stats){const item=el('div');item.append(el('strong','',String(count)),el('span','',label));$('player-stats').append(item);}$('unmatched-title').textContent=`待匹配成绩 · ${missing.length} 张`;$('unmatched').hidden=!missing.length;const table=el('table');const head=el('tr');for(const t of ['歌曲 ID','曲名','难度','最高分','评级','FC / AJ'])head.append(el('th','',t));const thead=el('thead');thead.append(head);const tbody=el('tbody');for(const s of missing){const tr=el('tr');for(const t of [s.music_id,s.title||'—',DIFFICULTIES.find(([v])=>v===['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA','WORLDS_END'][s.difficulty_index])?.[1]??s.difficulty_index,s.score.toLocaleString('en-US'),rankFor(s.score),s.aj?'FC / AJ':s.fc_including_aj?'FC':'—'])tr.append(el('td','',String(t)));tbody.append(tr);}table.append(thead,tbody);$('unmatched-list').replaceChildren(table);}
-loadCatalog().then(({catalog,offline})=>{all=catalog.charts;document.querySelector('.catalog-meta').textContent='日版 '+(catalog.release??'')+' · '+catalog.snapshot+(offline?' · 离线缓存':'');initialData={format:'chuni-atlas-scores',formatVersion:1,player:'',snapshot:null,scores:[]};let active=initialData;try{const stored=localStorage.getItem(STORAGE_KEY);if(stored){const raw=JSON.parse(stored);active={...parseScores(raw),updatedAt:typeof raw.updatedAt==='string'&&!Number.isNaN(Date.parse(raw.updatedAt))?raw.updatedAt:null};$('update-status').textContent='';}}catch{$('update-status').textContent='本地成绩无法读取，可重新导入成绩。曲库仍可正常浏览。';}loadScores(active);initFilters();initImport();initExportAvatar();initPages();render();}).catch(()=>{if(page==='history')$('history-empty').textContent='曲库暂时加载失败，请刷新页面重试。';$('player-stats').textContent='曲库载入失败';$('results').replaceChildren(el('div','empty','曲库暂时加载失败，请刷新页面重试。'));});
+loadCatalog().then(({catalog,offline})=>{all=catalog.charts;document.querySelector('.catalog-meta').textContent=['日版',catalog.release].filter(Boolean).join(' ')+(offline?' · 离线缓存':'');initialData={format:'chuni-atlas-scores',formatVersion:1,player:'',snapshot:null,scores:[]};let active=initialData;try{const stored=localStorage.getItem(STORAGE_KEY);if(stored){const raw=JSON.parse(stored);active={...parseScores(raw),updatedAt:typeof raw.updatedAt==='string'&&!Number.isNaN(Date.parse(raw.updatedAt))?raw.updatedAt:null};$('update-status').textContent='';}}catch{$('update-status').textContent='本地成绩无法读取，可重新导入成绩。曲库仍可正常浏览。';}loadScores(active);initFilters();initImport();initExportAvatar();initPages();render();}).catch(()=>{if(page==='history')$('history-empty').textContent='曲库暂时加载失败，请刷新页面重试。';$('player-stats').textContent='曲库载入失败';$('results').replaceChildren(el('div','empty','曲库暂时加载失败，请刷新页面重试。'));});
 
 function importPlan(){
  if(!pendingImport)return null;
@@ -131,17 +302,6 @@ function initImport(){
  $('restore-default').onclick=()=>{if(!confirm('清除此浏览器保存的全部成绩？清除后将显示空成绩，建议先点击“备份”。'))return;try{localStorage.removeItem(STORAGE_KEY);}catch{$('update-status').textContent='无法清除本地存储，当前成绩未修改。';return;}loadScores(initialData);state.page=1;render();$('update-status').textContent='本地成绩已清除。';};
 }
 
-function ratingCalculator(c){
- const section=el('section','rating-calculator');section.append(el('h3','','单曲 Rating'));
- if(c.difficultyIndex===5){section.append(el('p','rating-error','WORLD’S END 不计 Rating'));return section;}
- const form=el('div','rating-inputs');const constantLabel=el('label','','定数'),constantInput=el('input');constantInput.id='rating-constant';constantInput.type='number';constantInput.min='0.1';constantInput.max='20';constantInput.step='0.1';constantInput.inputMode='decimal';constantInput.placeholder='输入定数';constantInput.value=c.constant===null?'':String(c.constant);constantLabel.append(constantInput);
- const scoreLabel=el('label','','分数'),scoreInput=el('input');scoreInput.id='rating-score';scoreInput.type='number';scoreInput.min='0';scoreInput.max='1010000';scoreInput.step='1';scoreInput.inputMode='numeric';scoreInput.value=String(getScore(c)?.score??1007500);scoreLabel.append(scoreInput);form.append(constantLabel,scoreLabel);section.append(form);
- const presets=el('div','rating-presets');for(const [label,score]of [['S',975000],['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000]]){const b=el('button','',label);b.type='button';b.onclick=()=>{scoreInput.value=String(score);update();};presets.append(b);}const best=getScore(c);if(best){const b=el('button','','个人最高');b.type='button';b.onclick=()=>{scoreInput.value=String(best.score);update();};presets.append(b);}section.append(presets);
- const result=el('div','rating-result'),value=el('output','rating-value','—'),rank=el('span','rank-badge');value.id='rating-output';value.setAttribute('aria-label','单曲 Rating');value.setAttribute('aria-live','polite');result.append(value,rank);section.append(result);const error=el('p','rating-error');error.id='rating-error';error.setAttribute('role','status');section.append(error);
- function update(){value.textContent='—';rank.textContent='';rank.hidden=true;error.textContent='';if(constantInput.value===''){if(c.constant===null)error.textContent='定数未收录，请手动输入。';return;}if(scoreInput.value==='')return;try{const score=Number(scoreInput.value);value.textContent=calculateRating(Number(constantInput.value),score).toFixed(2);rank.textContent=rankFor(score);rank.hidden=false;rank.className='rank-badge'+(score>=1007500?' rank-gold':'');}catch(e){error.textContent=e.message;}}
- constantInput.oninput=update;scoreInput.oninput=update;update();return section;
-}
-
 function initPages(){
  $('library-view').hidden=page!=='library';$('rating-view').hidden=page!=='rating';
  for(const link of document.querySelectorAll('[data-page-link]')){if(link.dataset.pageLink===page)link.setAttribute('aria-current','page');}
@@ -149,6 +309,7 @@ function initPages(){
  for(const version of available)$('new-version').add(new Option(version,version));
  const requested=params.get('newVersion');$('new-version').value=available.includes(requested)?requested:available[0];
  $('new-version').onchange=()=>render();
+ if(page==='rating')document.querySelector('.b50-data-tools').append($('rating-player-tools'));
  window.addEventListener('storage',e=>{if(e.key!==STORAGE_KEY)return;try{loadScores(e.newValue?parseScores(JSON.parse(e.newValue)):initialData);render();}catch{}});
 }
 function presentLibraryCard(chart){
@@ -160,40 +321,30 @@ function presentLibraryCard(chart){
 }
 
 function chartCard(chart,card){
- const button=el('button','best-card');
+ const button=el('button','b50-card library-card');
  button.type='button';
- button.style.setProperty('--best-tone',card.tone);
- button.style.setProperty('--best-shade',card.shade);
- button.setAttribute('aria-label',[
-  card.position,card.title,card.score,card.difficulty,card.rating,card.status?.label,card.grade?.label,
- ].filter(Boolean).join(' · '));
+ button.dataset.diff=chart.difficultyIndex;
+ button.setAttribute('aria-label',[card.title,card.difficulty,card.score,card.rating,card.position,card.grade?.label,card.status?.label].filter(Boolean).join(' · '));
  button.onclick=()=>details(chart);
- const cover=el('div','best-jacket');
- const missing=el('span','','曲绘不可用');
+ const cover=el('span','b50-cover','♪');
  if(chart.jacket){
-  const image=el('img');
-  image.alt='';
-  image.loading='lazy';
-  image.decoding='async';
-  cover.append(image);
-  showJacket(image,chart,undefined,()=>cover.replaceChildren(missing));
- }else cover.append(missing);
- const info=el('div','best-card-info');
- const meta=el('div','best-card-meta');
- meta.append(el('span','',card.difficulty),el('span','',card.rating));
- const title=el('strong','best-card-title',card.title);
- title.title=card.title;
- info.append(title,el('strong',card.grade?'best-card-score':'best-card-score best-card-unplayed',card.score),meta);
- const badges=el('div','best-card-badges');
- for(const badge of [card.status,card.grade].filter(Boolean)){
-  const node=el('span','best-card-badge',badge.label);
-  node.style.setProperty('--badge-start',badge.start);
-  node.style.setProperty('--badge-end',badge.end);
-  node.style.setProperty('--badge-border',badge.border);
-  node.style.color=badge.ink;
-  badges.append(node);
+  const image=el('img'); image.alt='';image.loading='lazy';image.decoding='async';
+  cover.replaceChildren(image);
+  showJacket(image,chart,undefined,()=>cover.replaceChildren('♪'));
  }
- button.append(cover,el('span','best-card-position',card.position),info,badges);
+ const info=el('span','b50-card-info'),tags=el('span','b50-tags');
+ const title=el('strong','b50-name',card.title);title.title=card.title;
+ tags.append(el('span','b50-diff',card.difficulty));
+ for(const badge of [card.grade,card.status].filter(Boolean)){
+  const label=({'ALL JUSTICE':'AJ','FULL COMBO':'FC'})[badge.label]??badge.label;
+  const tag=el('span','atlas-badge',label);tag.dataset.achievement=label;tags.append(tag);
+ }
+ const score=el('span',card.grade?'b50-score':'b50-unplayed',card.grade?card.score:'未游玩');
+ info.append(title,tags,score);
+ const data=el('span','b50-value');
+ if(card.rating)data.append(el('small','','Rating'),el('strong','',card.rating.replace('Rating ','')));
+ if(card.position){const version=el('small','library-version',card.position);version.title=card.position;data.append(version);}
+ button.append(cover,info,data);
  return button;
 }
 function initExportAvatar(){
@@ -239,7 +390,7 @@ function imagePlayer(calculatedRating){
  return {
   ...profile,rating,
   ratingLabel:profile.rating==null?'B50 RATING':'RATING',
-  name:currentData.player?.trim()||'本地玩家',
+  name:currentData.player?.trim()||'',
   avatar:readAvatar()||DEFAULT_AVATAR,
  };
 }
@@ -284,15 +435,10 @@ function renderBestLists(){
  bindImageDownload('best',result.b30.length+result.n20.length>0,'B30-N20.png',
   ()=>downloadBestImage(result,imagePlayer(result.rating)));
  const url=new URL(location.href);url.search='';url.searchParams.set('newVersion',version);history.replaceState(null,'',url.pathname+url.search);
- const summary=el('div','best-profile');
- summary.append(el('strong','best-player',currentData.player?.trim()||'本地玩家'),el('span','',`总 Rating ${result.rating.toFixed(2)}`));
- $('best-summary').replaceChildren(summary);
+ mountBoard($('b50-board'),{result,player:currentData.player?.trim()||'',onChart:details,
+  onImport:currentData.scores.length?null:()=>$('choose-file').click()});
  const warnings=[];if(currentData.coverage==='partial')warnings.push('仅有部分成绩');if(result.unmatched)warnings.push(`${result.unmatched} 张未匹配`);if(result.missingConstant)warnings.push(`${result.missingConstant} 张缺定数`);if(result.retired)warnings.push(result.retired+' 张已退出当前曲库');if(result.laterVersion)warnings.push(`${result.laterVersion} 张晚于所选版本`);$('best-warning').textContent=warnings.join(' · ');
- for(const [prefix,list,limit,average]of [['b30',result.b30,30,result.b30Average],['n20',result.n20,20,result.n20Average]]){
-  $(prefix+'-count').textContent=`${list.length} / ${limit}`;$(prefix+'-average').textContent=average.toFixed(2);const root=$(prefix+'-results');root.replaceChildren();
-  if(!list.length)root.append(el('div','empty',currentData.scores.length?'暂无符合条件的成绩':'请先导入成绩'));
-  for(const [i,entry]of list.entries())root.append(chartCard(entry.chart,presentBestCard(entry,i+1)));
- }
+
 }
 
 function renderCompletion(scope){

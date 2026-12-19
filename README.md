@@ -22,3 +22,9 @@ GitHub Pages 设置为 Deploy from a branch，选择 `main` 和 `/docs`。所有
 部署者：在自己的专用 Supabase 项目执行 [atlas-sync.sql](supabase/atlas-sync.sql)，在 [GitHub 登录文档](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)中按步骤注册专用 OAuth 应用并将密钥直接配置到 Supabase GitHub provider；不得授予仓库权限。将 Pages 的 `https://yakumomukari.github.io/chuni-atlas/sync.html` 加入 Auth Redirect URLs。填入 [sync-config.mjs](docs/sync-config.mjs) 中的项目 URL 和 publishable key。OAuth client secret、service-role key 都不能提交到仓库。没有配置时同步不会尝试连接服务。
 
 浏览器 SDK 固定为 npm `@supabase/supabase-js@2.120.0` 的原始 UMD 文件，见 [许可](docs/vendor/supabase-LICENSE)。只在访问已配置的同步页时加载。
+
+### B50 成绩页
+
+`docs/rating.html` 的 B50 总览显示 B30/N20 均值和地板，可搜曲、切分组、排序，并各展示至多 15 张候补。候补不计入 Rating；原有 PNG、成绩导入/导出和本地数据均保留。
+
+不足名额按 0 计；单曲 Rating 与均值四舍五入到两位小数。
