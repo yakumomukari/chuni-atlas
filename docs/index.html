@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="按等级、谱面难度和初出版本探索中二节奏曲库。"><title>中二谱面库</title>
-<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history"><script src="app.js?v=preview-ui-3" type="module"></script>
-<link rel="stylesheet" href="b50.css?v=ui-9-difficulty-frames">
+<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history"><script src="app.js?v=detail-1" type="module"></script>
+<link rel="stylesheet" href="b50.css?v=ui-10-chart-detail">
 </head>
 <body>
 <header class="top"><a class="brand" href="./" aria-label="中二谱面库首页">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./" data-page-link="library">曲库</a><a href="rating.html" data-page-link="rating">B30 / N20</a><a href="history.html" data-page-link="history">游玩记录</a></nav><span class="catalog-meta">日版曲库 · Mate PLUS</span><button id="theme-toggle" class="theme-toggle" type="button" hidden><svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>夜间模式</span></button></header>
@@ -33,6 +33,6 @@
 </section>
 <aside class="data-note"><p><a href="https://github.com/zvuc/otoge-db" target="_blank" rel="noopener noreferrer">OTOGE DB</a> · <a href="https://chunithm.sega.jp/music/" target="_blank" rel="noopener noreferrer">CHUNITHM</a></p></aside>
 </main>
-<dialog id="detail"><button id="close-dialog" aria-label="关闭详情">×</button><div id="detail-content"></div></dialog>
+<dialog id="detail" aria-labelledby="atlas-detail-title"><button id="close-dialog" type="button" autofocus aria-label="关闭详情">×</button><div id="detail-content"></div></dialog>
 <dialog id="import-dialog" aria-labelledby="import-title"><h2 id="import-title" class="detail-title">更新预览</h2><p id="import-file-label"></p><label class="import-mode-label">更新方式<select id="import-mode"><option value="merge">合并最佳成绩（保留已有分数与 FC/AJ）</option><option value="replace">替换为文件数据（会移除文件中缺少的成绩）</option></select></label><div id="import-preview"></div><div class="dialog-actions"><button id="cancel-import" type="button">取消</button><button id="apply-import" type="button">确认更新</button></div><p id="import-error" role="alert"></p></dialog>
 </body></html>
