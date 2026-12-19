@@ -321,3 +321,10 @@ html:has(#detail[open]){overflow:hidden;overscroll-behavior:none}
 .sync-panel .sync-actions{margin-top:12px;gap:6px}
 .sync-panel #sync-status{font-size:.78rem}
 .sync-panel #sync-plan{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+
+/* Make primary account and score controls explicit, without changing their actions. */
+.top .atlas-nav-login{display:inline-flex;align-items:center;justify-content:center;margin-inline-start:5px;min-height:34px;padding:6px 11px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:var(--control-radius);font-size:.8rem;font-weight:700;white-space:nowrap;text-decoration:none}
+.top .atlas-nav-login:hover{border-color:var(--accent-ui)}
+:is(.score-actions,.sync-actions) :is(button,a:not([hidden])),.player-tools-row .export-avatar button{font-weight:700}
+.sync-export{color:var(--muted);text-underline-offset:3px;font-size:.76rem}
+@media(max-width:650px){.top .atlas-nav-login{order:1;margin-inline-start:auto}.top .page-nav{order:2}}

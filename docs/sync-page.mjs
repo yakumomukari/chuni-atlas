@@ -1,19 +1,23 @@
 import {STORAGE_KEY} from './score-data.mjs';
 import {planSync,confirmSync} from './sync-data.mjs';
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './sync-config.mjs';
+import {getSyncClient,AUTO_OWNER,LAST_OWNER} from './sync-client.mjs';
 
 const $ = id => document.getElementById('sync-'+id);
 const alert = message => { $('status').textContent=message; };
 const readLocal = () => localStorage.getItem(STORAGE_KEY);
 const saveLocal = data => localStorage.setItem(STORAGE_KEY,data);
-const ownerKey = 'chuni-atlas.last-sync-owner.v1';
+const ownerKey=LAST_OWNER;
+const pendingConsent='atlas-auto-sync-login-v1';
+const autoOwner=()=>sessionStorage.getItem(AUTO_OWNER);
 let client, user, identity, pending=null, busy=false;
 
 function renderButtons() {
   $('login').hidden=!client||!!user;
   $('logout').hidden=!user;
   $('preview').hidden=!user;
-  for (const id of ['login','logout','preview','apply','cancel']) $(id).disabled=busy;
+  $('auto').hidden=!user;
+  $('auto').textContent=autoOwner()===user?.id?'关闭自动同步':'开启自动同步';
+  for (const id of ['login','logout','preview','apply','cancel','auto']) $(id).disabled=busy;
 }
 function cancel() { pending=null; $('plan').hidden=true; }
 async function run(action) {
@@ -66,37 +70,43 @@ async function apply() {
 }
 
 async function init() {
-  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(SUPABASE_PUBLISHABLE_KEY)) {
-    alert('云端服务尚未配置，本地导入导出照常使用'); return;
-  }
-  await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src=new URL('./vendor/supabase.js',import.meta.url).href;
-    script.onload=resolve;
-    script.onerror=()=>reject(Error('同步组件无法加载，可稍后再试'));
-    document.head.append(script);
-  });
-  client=globalThis.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-    auth:{flowType:'pkce',storage:sessionStorage,storageKey:'atlas-sync-auth-v1',autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
-  });
+  const granted=new URL(location.href).searchParams.has('code')&&sessionStorage.getItem(pendingConsent)==='yes';
+  client=await getSyncClient();
   const {data:{session},error}=await client.auth.getSession();
   if(error) throw Error('登录没完成，请返回此页再试');
   user=session?.user||null;
+  sessionStorage.removeItem(pendingConsent);
+  if(granted&&user)sessionStorage.setItem(AUTO_OWNER,user.id);
   identity=user?.user_metadata?.user_name||user?.user_metadata?.preferred_username||'GitHub 用户';
-  alert(user?`已登录：${identity}。只有你点确认才会开始同步`:'当前仅保存在本机。可选 GitHub 登录来同步');
+  alert(user?`已登录：${identity} · ${autoOwner()===user.id?'导入后自动同步':'导入仅保存本机'}`:'未登录，仅保存到本机');
   renderButtons();
 }
 
 $('login').onclick=()=>run(async()=>{
   const redirectTo=new URL('./sync.html',location.href).href;
+  sessionStorage.setItem(pendingConsent,'yes');
   const {error}=await client.auth.signInWithOAuth({provider:'github',options:{redirectTo}});
-  if(error) throw Error('连接 GitHub 登录失败，可稍后重试');
+  if(error){sessionStorage.removeItem(pendingConsent);throw Error('连接 GitHub 登录失败，可稍后重试');}
 });
 $('logout').onclick=()=>run(async()=>{
   const {error}=await client.auth.signOut({scope:'local'});
   if(error) throw Error('暂时无法退出当前会话');
+  sessionStorage.removeItem(AUTO_OWNER);
   user=null;cancel();alert('已退出，仍保留本机成绩');
 });
+$('auto').onclick=()=>run(async()=>{
+  const {data,error}=await client.auth.getUser();
+  if(error||!data.user||data.user.id!==user?.id)throw Error('请重新登录再设置自动同步');
+  if(autoOwner()===user.id){sessionStorage.removeItem(AUTO_OWNER);alert('已关闭自动同步，原有成绩不受影响');}
+  else{sessionStorage.setItem(AUTO_OWNER,user.id);alert('已开启，下一次导入后会自动同步');}
+});
+$('export').onclick=e=>{
+  e.preventDefault();
+  const raw=readLocal();if(!raw){alert('本机暂无可导出的成绩');return;}
+  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='chuni-atlas-scores-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 $('preview').onclick=()=>run(preview);
 $('apply').onclick=()=>run(apply);
 $('cancel').onclick=()=>{cancel();alert('已取消，没有修改本地或云端成绩');};

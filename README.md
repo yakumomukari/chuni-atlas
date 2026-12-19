@@ -17,7 +17,7 @@ GitHub Pages 设置为 Deploy from a branch，选择 `main` 和 `/docs`。所有
 
 ### 可选成绩同步
 
-默认本地保存，原导入/导出不变。同步页登录后可预览差异，每次手动确认才上传；手机与电脑可在各自浏览器取回同步副本。退出不清空本机历史。“清除本地成绩”只影响本机；再次同步可恢复云端已有成绩。昵称、头像和个人资料不上传。
+默认本地保存，原导入/导出不变。右上角登录后，新导入的成绩与游玩记录可自动同步；旧会话可在账号页开启或关闭。换设备时可在账号页手动预览和取回已有副本。本机成绩导出也在账号页。退出不清空本机历史。“清除本地成绩”只影响本机；再次同步可恢复云端已有成绩。昵称、头像和个人资料不上传。
 
 部署者：在自己的专用 Supabase 项目执行 [atlas-sync.sql](supabase/atlas-sync.sql)，在 [GitHub 登录文档](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)中按步骤注册专用 OAuth 应用并将密钥直接配置到 Supabase GitHub provider；不得授予仓库权限。将 Pages 的 `https://yakumomukari.github.io/chuni-atlas/sync.html` 加入 Auth Redirect URLs。填入 [sync-config.mjs](docs/sync-config.mjs) 中的项目 URL 和 publishable key。OAuth client secret、service-role key 都不能提交到仓库。没有配置时同步不会尝试连接服务。
 

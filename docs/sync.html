@@ -6,15 +6,16 @@
 <meta name="referrer" content="no-referrer">
 <title>成绩同步 · 中二谱面库</title>
 <script src="theme.js"></script><link rel="stylesheet" href="style.css?v=play-history">
-<link rel="stylesheet" href="b50.css?v=score-actions-1">
-<script type="module" src="sync-page.mjs"></script>
+<link rel="stylesheet" href="b50.css?v=auto-sync-1">
+<script type="module" src="sync-page.mjs?v=auto-sync-1"></script>
 </head>
 <body data-page="sync">
 <header class="top"><a class="brand" href="./">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="./">曲库</a><a href="rating.html">B30 / N20</a><a href="history.html">游玩记录</a></nav><button id="theme-toggle" class="theme-toggle" type="button" hidden><span>夜间模式</span></button></header>
 <main class="sync-main"><section class="sync-panel" aria-labelledby="sync-heading">
-<h1 id="sync-heading">成绩同步</h1>
-<p class="sync-note">登录后可预览合并，确认前不会上传或修改成绩</p>
-<div class="import-actions sync-actions"><button id="sync-login" class="atlas-primary" type="button" hidden>用 GitHub 登录</button><button id="sync-preview" class="atlas-primary" type="button" hidden>预览合并</button><button id="sync-logout" type="button" hidden>退出登录</button><a href="./">返回曲库</a></div>
+<h1 id="sync-heading">登录与同步</h1>
+<p class="sync-note">用 GitHub 登录后，新导入的成绩和游玩记录会自动同步到你的账号。未登录时只存本机</p>
+<div class="import-actions sync-actions"><button id="sync-login" class="atlas-primary" type="button" hidden>用 GitHub 登录</button><button id="sync-preview" class="atlas-primary" type="button" hidden>预览合并</button><button id="sync-auto" type="button" hidden>开启自动同步</button><button id="sync-logout" type="button" hidden>退出登录</button><a href="./">返回曲库</a></div>
+<p><a class="sync-export" id="sync-export" href="#">导出本机成绩</a></p>
 <p id="sync-status" role="status" aria-live="polite">正在检查云端服务…</p>
 <section id="sync-plan" hidden aria-labelledby="sync-plan-heading">
 <h2 id="sync-plan-heading">合并预览</h2>
