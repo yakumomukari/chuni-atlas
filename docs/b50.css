@@ -299,3 +299,25 @@ html:has(#detail[open]){overflow:hidden;overscroll-behavior:none}
 #library-view .filter-pair select{width:100%;min-width:0;margin:0;padding-inline:6px;min-height:32px}
 @media(min-width:1050px){#library-view .filter-pair{grid-column:1/-1;max-width:490px}}
 @media(max-width:380px){#library-view .filter-pair .filter-row{display:grid;gap:3px;align-content:start}}
+
+/* Shared controls for local scores and cloud sync. */
+.player-tools-row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:6px;min-width:0}
+.player-summary .player-tools-row :is(.import-zone,.export-avatar){margin:0}
+.player-tools-row .import-zone{min-width:0;flex:1 1 auto}
+.player-tools-row .export-avatar{gap:6px}
+.player-tools-row .export-avatar img{border-radius:var(--control-radius);width:32px;height:32px}
+.player-tools-row .export-avatar button{font-size:.75rem}
+:is(.score-actions,.sync-actions) :is(button,a:not([hidden])){border:1px solid var(--line);border-radius:var(--control-radius);background:var(--field);color:var(--ink);font:inherit;font-size:.78rem;line-height:1.2;min-height:36px;padding:7px 10px;white-space:nowrap}
+.player-summary .score-actions a.score-sync-action,.sync-panel .sync-actions a{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:7px 10px;color:var(--ink);text-decoration:none}
+:is(.score-actions,.sync-actions) :is(a,button:not(:disabled)):hover{border-color:var(--accent-ui)}
+:root[data-theme="dark"] :is(.score-actions,.sync-actions) :is(a,button:not(:disabled)):hover{border-color:#9aaecc}
+:is(.score-actions,.sync-actions) button:disabled{opacity:.55;cursor:default}
+.sync-main{max-width:760px;margin-inline:auto}
+.sync-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(14px,3vw,22px);overflow-wrap:anywhere}
+.sync-panel h1{font-size:1.4rem;margin:0 0 4px;line-height:1.25}
+.sync-panel h2{font-size:1rem;margin:0 0 8px}
+.sync-panel p{margin:4px 0;font-size:.84rem;color:var(--ink)}
+.sync-panel p.sync-note,.sync-panel #sync-status{color:var(--muted)}
+.sync-panel .sync-actions{margin-top:12px;gap:6px}
+.sync-panel #sync-status{font-size:.78rem}
+.sync-panel #sync-plan{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
