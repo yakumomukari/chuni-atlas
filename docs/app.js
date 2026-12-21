@@ -95,15 +95,13 @@ function updateConstantOptions(charts){
 function render(){
   if(page==='rating'){renderBestLists();return;}
   if(page==='history'){renderPlayHistory(currentData.playlogs??[],all,details);return;}
-  const q=normalizeSearch(state.q), aliasMatches=new Map();
+  const q=normalizeSearch(state.q);
   const scopeByLevel=all.filter(c=>(!state.difficulty||c.difficulty===state.difficulty)&&(!state.level||c.level===state.level)&&(!state.version||c.version===state.version));
   updateConstantOptions(scopeByLevel);
   const scope=scopeByLevel.filter(c=>{
     if(state.constant&&(state.constant==='unknown'?c.difficultyIndex===5||c.constant!=null:c.constant==null||Math.round(c.constant*10)!==Math.round(Number(state.constant)*10)))return false;
     if(!q)return true;
-    const hit=matchLibrarySearch(searchIndex.get(c),q);
-    if(hit?.alias)aliasMatches.set(c,hit.alias);
-    return Boolean(hit);
+    return Boolean(matchLibrarySearch(searchIndex.get(c),q));
   });
   renderCompletion(scope);
   const achievement=renderAchievementControl();
@@ -130,7 +128,7 @@ function render(){
   }
   const pageCharts=filtered.slice(start,end);
   for(const chart of pageCharts) {
-    $('results').append(chartCard(chart,presentLibraryCard(chart),aliasMatches.get(chart)));
+    $('results').append(chartCard(chart,presentLibraryCard(chart)));
   }
   const pageNumber=state.page;
   bindImageDownload('library',pageCharts.length>0,`曲库-第${pageNumber}页.png`,()=>{
@@ -435,11 +433,11 @@ function presentLibraryCard(chart){
  return presentChartCard({chart,record,score,rating},position);
 }
 
-function chartCard(chart,card,alias){
+function chartCard(chart,card){
  const button=el('button','b50-card library-card');
  button.type='button';
  button.dataset.diff=chart.difficultyIndex;
- button.setAttribute('aria-label',[card.title,card.difficulty,card.score,card.rating,card.position,card.grade?.label,card.status?.label,alias?'别名：'+alias:null].filter(Boolean).join(' · '));
+ button.setAttribute('aria-label',[card.title,card.difficulty,card.score,card.rating,card.position,card.grade?.label,card.status?.label].filter(Boolean).join(' · '));
  button.onclick=()=>details(chart);
  const cover=el('span','b50-cover','♪');
  if(chart.jacket){
@@ -456,7 +454,6 @@ function chartCard(chart,card,alias){
  }
  const score=el('span',card.grade?'b50-score':'b50-unplayed',card.grade?card.score:'未游玩');
  info.append(title,tags,score);
- if(alias){const hint=el('span','library-alias','别名：'+alias);hint.title=alias;info.append(hint);}
  const data=el('span','b50-value');
  if(card.rating)data.append(el('small','','Rating'),el('strong','',card.rating.replace('Rating ','')));
  if(card.position){const version=el('small','library-version',card.position);version.title=card.position;data.append(version);}
