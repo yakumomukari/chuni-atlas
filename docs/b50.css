@@ -345,3 +345,42 @@ html:has(#detail[open]){overflow:hidden;overscroll-behavior:none}
 .atlas-nav-login span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .player-heading #player-name{min-width:0;overflow-wrap:anywhere}
 .sync-panel #sync-display-name{font-size:1.12rem;font-weight:700}
+
+/* One disclosure pattern for secondary chart information. */
+#detail .atlas-detail-disclosure {
+  display: block;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 6px 0 0;
+}
+#detail .atlas-detail-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 1px;
+  min-height: 28px;
+  list-style: none;
+  cursor: pointer;
+  font-size: .8rem;
+  font-weight: 700;
+}
+#detail .atlas-detail-disclosure > summary::-webkit-details-marker { display: none }
+#detail .atlas-detail-disclosure > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: translateY(-1px) rotate(45deg);
+  opacity: .65;
+}
+#detail .atlas-detail-disclosure[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+#detail .atlas-detail-disclosure[open] > summary { margin-bottom: 5px }
+#detail .atlas-detail-tools:has(.atlas-detail-tolerance) { grid-template-columns: minmax(0, 1fr) }
+#detail .atlas-detail-back { justify-self: start; min-height: 25px }
