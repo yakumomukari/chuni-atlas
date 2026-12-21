@@ -321,3 +321,11 @@ button.history-song:hover { text-decoration: underline; }
   .history-performance { font-size: 12px; }
   .history-badges { font-size: 8px; }
 }
+
+/* Library search and achievement controls */
+.achievement-control{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+#exclude-unplayed-wrap{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;color:var(--ink);font-size:11px;cursor:pointer}
+#exclude-unplayed{margin:0;accent-color:var(--orange)}
+.library-alias{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--muted)}
+.empty .clear-library-filters{display:block;margin:8px auto 0;text-decoration:underline}
+@media(max-width:480px){.achievement-control{gap:4px}}

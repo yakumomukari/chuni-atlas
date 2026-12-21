@@ -5,6 +5,8 @@ import {mergePlaylogs} from './playlog-data.mjs';
 import {renderPlayHistory} from './play-history.mjs?v=assets-2';
 import {parseScoreFile} from './csv-import.mjs?v=play-history';
 import {summarizeProgress} from './progress.mjs';
+import {buildLibrarySearch,loadAliases,matchLibrarySearch,normalizeSearch} from './library-search.mjs';
+import {isUnachieved,matchesAchievement,validAchievement} from './library-achievement.mjs';
 import {buildBestLists,VERSIONS,makePushProjection} from './best-lists.mjs?v=detail-1';
 import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=assets-2';
 import {presentBestCard,presentChartCard,rankFor} from './best-card.mjs?v=fc-badge';
@@ -17,15 +19,44 @@ import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './s
 const $ = id => document.getElementById(id);
 const DIFFICULTIES = [['','全部'],['BASIC','BASIC'],['ADVANCED','ADVANCED'],['EXPERT','EXPERT'],['MASTER','MASTER'],['ULTIMA','ULTIMA'],['WORLDS_END',"WORLD’S END"]];
 const params = new URLSearchParams(location.search);
-let state = {difficulty:params.get('difficulty')??'MASTER',level:params.get('level')??(params.has('constant')?'':'14+'),constant:params.get('constant')??'',version:params.get('version')??'',q:params.get('q')??'',sort:'level-desc',achievement:params.get('achievement')??'',page:1};
-let all = [], filtered = [], view='grid', scoreMap=new Map();
+const LIBRARY_QUERY_KEY='chuni-atlas.library-query.v1';
+const SORTS=['level-desc','level-asc','score-desc','score-asc','rating-desc','rating-asc','id','title'];
+const defaultSort=SORTS[0];
+let state = {difficulty:params.get('difficulty')??'MASTER',level:params.get('level')??(params.has('constant')?'':'14+'),constant:params.get('constant')??'',version:params.get('version')??'',q:params.get('q')??'',sort:SORTS.includes(params.get('sort'))?params.get('sort'):defaultSort,achievement:validAchievement(params.get('achievement')??'')?params.get('achievement')??'':'',excludeUnplayed:params.get('excludeUnplayed')==='1',page:1};
+let all = [], filtered = [], view='grid', scoreMap=new Map(), searchIndex=new Map();
 let currentData=null, initialData=null, pendingImport=null;
 const PAGE_SIZE = 50;
 const page=document.body.dataset.page||'library';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function numericLevel(level){return level?Number(level.replace('+','.5')):-1;}
 function point(c){return c.constant??numericLevel(c.level);}
-function updateURL(){const p=new URLSearchParams();for(const k of ['difficulty','level','constant','version','q','achievement'])if(state[k]||k==='difficulty'||k==='level')p.set(k,state[k]);history.replaceState(null,'',location.pathname+(p.size?'?'+p:''));}
+function libraryNav(query){
+  const link=document.querySelector('[data-page-link="library"]');
+  if(link)link.href='./'+query;
+}
+function updateURL(){
+  const p=new URLSearchParams();
+  for(const k of ['difficulty','level','constant','version','q','achievement'])if(state[k]||k==='difficulty'||k==='level')p.set(k,state[k]);
+  if(state.sort!==defaultSort)p.set('sort',state.sort);
+  if(isUnachieved(state.achievement)&&state.excludeUnplayed)p.set('excludeUnplayed','1');
+  const query=p.size?'?'+p:'';
+  history.replaceState(null,'',location.pathname+query+location.hash);
+  try{sessionStorage.setItem(LIBRARY_QUERY_KEY,query);}catch{}
+  libraryNav(query);
+}
+function resetLibrary(keepKeyword=false){
+  state={difficulty:'',level:'',constant:'',version:'',q:keepKeyword?state.q:'',sort:defaultSort,achievement:'',excludeUnplayed:false,page:1};
+  $('search').value=state.q;
+  render();
+}
+function renderAchievementControl(){
+  const ready=Boolean(currentData.scores.length),select=$('achievement'),negative=ready&&isUnachieved(state.achievement);
+  for(const option of select.options)option.disabled=Boolean(option.value)&&!ready;
+  select.value=ready?state.achievement:'';
+  $('exclude-unplayed-wrap').hidden=!negative;
+  $('exclude-unplayed').checked=negative&&state.excludeUnplayed;
+  return ready?state.achievement:'';
+}
 function initFilters(){
   DIFFICULTIES.forEach(([value,label])=>{const b=el('button','',label);b.type='button';b.dataset.value=value;b.onclick=()=>{state.difficulty=value;state.page=1;render();};$('difficulty').append(b);});
   [...new Set(all.map(c=>c.level).filter(Boolean))].sort((a,b)=>numericLevel(a)-numericLevel(b)).forEach(value=>{$('level').add(new Option(value,value));});
@@ -39,10 +70,14 @@ function initFilters(){
   $('level').onchange=()=>{state.level=$('level').value;state.page=1;render();};
 
   $('constant-filter').onchange=()=>{state.constant=$('constant-filter').value;state.page=1;render();};
-  $('achievement').value=state.achievement;
-  $('achievement').onchange=()=>{state.achievement=$('achievement').value;state.page=1;render();};
+  $('achievement').onchange=()=>{
+    const value=$('achievement').value;
+    if(!isUnachieved(value)||!isUnachieved(state.achievement))state.excludeUnplayed=false;
+    state.achievement=value;state.page=1;render();
+  };
+  $('exclude-unplayed').onchange=()=>{state.excludeUnplayed=$('exclude-unplayed').checked;state.page=1;render();};
   $('sort').onchange=()=>{state.sort=$('sort').value;state.page=1;render();};
-  $('reset').onclick=()=>{state={difficulty:'',level:'',constant:'',version:'',q:'',sort:'level-desc',achievement:'',page:1};$('search').value='';$('sort').value=state.sort;$('achievement').value='';render();};
+  $('reset').onclick=()=>resetLibrary();
   for(const v of ['grid','list'])$(v+'-view').onclick=()=>{view=v;$('results').classList.toggle('list',v==='list');for(const other of ['grid','list']){$(other+'-view').classList.toggle('selected',other===v);$(other+'-view').setAttribute('aria-pressed',String(other===v));}render();};
 }
 function updateConstantOptions(charts){
@@ -60,12 +95,19 @@ function updateConstantOptions(charts){
 function render(){
   if(page==='rating'){renderBestLists();return;}
   if(page==='history'){renderPlayHistory(currentData.playlogs??[],all,details);return;}
-  const q=state.q.trim().toLocaleLowerCase();
+  const q=normalizeSearch(state.q), aliasMatches=new Map();
   const scopeByLevel=all.filter(c=>(!state.difficulty||c.difficulty===state.difficulty)&&(!state.level||c.level===state.level)&&(!state.version||c.version===state.version));
   updateConstantOptions(scopeByLevel);
-  const scope=scopeByLevel.filter(c=>(!state.constant||(state.constant==='unknown'?c.difficultyIndex!==5&&c.constant==null:c.constant!=null&&Math.round(c.constant*10)===Math.round(Number(state.constant)*10)))&&(!q||[c.title,c.artist,c.songId].some(v=>String(v??'').toLocaleLowerCase().includes(q))));
+  const scope=scopeByLevel.filter(c=>{
+    if(state.constant&&(state.constant==='unknown'?c.difficultyIndex===5||c.constant!=null:c.constant==null||Math.round(c.constant*10)!==Math.round(Number(state.constant)*10)))return false;
+    if(!q)return true;
+    const hit=matchLibrarySearch(searchIndex.get(c),q);
+    if(hit?.alias)aliasMatches.set(c,hit.alias);
+    return Boolean(hit);
+  });
   renderCompletion(scope);
-  filtered=scope.filter(matchesAchievement);
+  const achievement=renderAchievementControl();
+  filtered=scope.filter(c=>matchesAchievement(getScore(c),achievement,state.excludeUnplayed));
   if (/^(score|rating)-/.test(state.sort)) {
     filtered = sortByRecord(filtered,getScore,state.sort);
   } else {
@@ -73,14 +115,22 @@ function render(){
   }
   const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));state.page=Math.min(state.page,pages);
   $('count').textContent=filtered.length.toLocaleString();
-  $('version').value=state.version;$('level').value=state.level;$('constant-filter').value=state.constant;
+  $('sort').value=state.sort;$('version').value=state.version;$('level').value=state.level;$('constant-filter').value=state.constant;
   for(const b of $('difficulty').children){const active=b.dataset.value===state.difficulty;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
   const start=(state.page-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);$('range').textContent=filtered.length?`${start+1}—${end} / ${filtered.length}`:'0 / 0';
   $('results').replaceChildren();
-  if(!filtered.length)$('results').append(el('div','empty','无匹配谱面'));
+  if(!filtered.length){
+    const empty=el('div','empty','无匹配谱面');
+    if(q&&(state.difficulty||state.level||state.version||state.constant||achievement)){
+      const clear=detailButton('清除其他筛选条件','text-button clear-library-filters');
+      clear.onclick=()=>resetLibrary(true);
+      empty.append(clear);
+    }
+    $('results').append(empty);
+  }
   const pageCharts=filtered.slice(start,end);
   for(const chart of pageCharts) {
-    $('results').append(chartCard(chart,presentLibraryCard(chart)));
+    $('results').append(chartCard(chart,presentLibraryCard(chart),aliasMatches.get(chart)));
   }
   const pageNumber=state.page;
   bindImageDownload('library',pageCharts.length>0,`曲库-第${pageNumber}页.png`,()=>{
@@ -114,8 +164,17 @@ function setDelta(node,value){
  node.dataset.delta=cents>0?'gain':cents<0?'loss':'flat';
  node.textContent=cents==null?'—':(cents>0?'+':'')+(cents/100).toFixed(2);
 }
+let detailChart;
+function appendChartAliases(rows,chart){
+ const aliases=searchIndex.get(chart)?.aliases.map(item=>item.label).join('、');
+ if(!aliases)return;
+ const label=el('dt','','别名');
+ label.dataset.chartAlias='';
+ rows.append(label,el('dd','',aliases));
+}
 function details(c){
  const dialog=$('detail'),root=$('detail-content'),original=all.find(x=>x.difficultyIndex===c.difficultyIndex&&Number(x.songId)===Number(c.songId))??c;
+ detailChart=original;
  const version=$('new-version').value;
  const mate=version==='Mate'&&Object.hasOwn(original,'mateConstant');
  const official=(mate?original.mateConstant:original.constant)??null;
@@ -166,6 +225,7 @@ function details(c){
   ['曲目 ID',String(original.songId)],['物量构成',breakdown]]){
   if(value)rows.append(el('dt','',key),el('dd','',value));
  }
+ appendChartAliases(rows,original);
  info.append(rows);
 
  const controls=el('div','atlas-detail-tools'),sim=el('section','atlas-detail-sim');
@@ -273,11 +333,19 @@ function details(c){
 $('close-dialog').onclick=()=>$('detail').close();$('detail').onclick=e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}};
 document.addEventListener('keydown',e=>{if(page==='library'&&e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('detail').open){e.preventDefault();$('search').focus();}});
 function getScore(c){return scoreMap.get(`${Number(c.songId)}:${c.difficultyIndex}`);}
-function matchesAchievement(c){const s=getScore(c);switch(state.achievement){case 'played':return !!s;case 'unplayed':return !s;case 's':return !!s&&s.score>=975000;case 'sss':return !!s&&s.score>=1007500;case 'fc':return !!s&&s.fc_including_aj;case 'aj':return !!s&&s.aj;default:return true;}}
 function playerDisplayName(data=currentData){return accountDisplayName(storedAccountUser())||data?.player?.trim()||'';}
 function renderPlayerName(){const name=playerDisplayName();$('player-name').textContent=name?`${name} 的成绩`:'我的成绩';}
 function loadScores(data){currentData=data;renderPlayerName();$('restore-default').disabled=!data.scores.length;$('data-date').textContent=(data.updatedAt?`本地更新 · ${new Date(data.updatedAt).toLocaleString('zh-CN')}`:(data.snapshot?`${data.snapshot} 快照`:'未导入'))+(data.coverage==='partial'?' · 部分成绩':'');scoreMap=new Map(data.scores.filter(s=>!s.unmatched).map(s=>[`${s.music_id}:${s.difficulty_index}`,s]));const keys=new Set(all.map(c=>`${Number(c.songId)}:${c.difficultyIndex}`));const missing=data.scores.filter(s=>s.unmatched||!keys.has(`${s.music_id}:${s.difficulty_index}`));const stats=[['已玩谱面',data.scores.length],['S 及以上',data.scores.filter(s=>s.score>=975000).length],['SSS 及以上',data.scores.filter(s=>s.score>=1007500).length],['FC · 含 AJ',data.scores.filter(s=>s.fc_including_aj).length],['AJ',data.scores.filter(s=>s.aj).length]];$('player-stats').replaceChildren();for(const [label,count]of stats){const item=el('div');item.append(el('strong','',String(count)),el('span','',label));$('player-stats').append(item);}$('unmatched-title').textContent=`待匹配成绩 · ${missing.length} 张`;$('unmatched').hidden=!missing.length;const table=el('table');const head=el('tr');for(const t of ['歌曲 ID','曲名','难度','最高分','评级','FC / AJ'])head.append(el('th','',t));const thead=el('thead');thead.append(head);const tbody=el('tbody');for(const s of missing){const tr=el('tr');for(const t of [s.music_id,s.title||'—',DIFFICULTIES.find(([v])=>v===['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA','WORLDS_END'][s.difficulty_index])?.[1]??s.difficulty_index,s.score.toLocaleString('en-US'),rankFor(s.score),s.aj?'FC / AJ':s.fc_including_aj?'FC':'—'])tr.append(el('td','',String(t)));tbody.append(tr);}table.append(thead,tbody);$('unmatched-list').replaceChildren(table);}
-loadCatalog().then(({catalog,offline})=>{all=catalog.charts;document.querySelector('.catalog-meta').textContent=['日版',catalog.release].filter(Boolean).join(' ')+(offline?' · 离线缓存':'');initialData={format:'chuni-atlas-scores',formatVersion:1,player:'',snapshot:null,scores:[]};let active=initialData;try{const stored=localStorage.getItem(STORAGE_KEY);if(stored){const raw=JSON.parse(stored);active={...parseScores(raw),updatedAt:typeof raw.updatedAt==='string'&&!Number.isNaN(Date.parse(raw.updatedAt))?raw.updatedAt:null};$('update-status').textContent='';}}catch{$('update-status').textContent='本地成绩无法读取，可重新导入成绩。曲库仍可正常浏览。';}loadScores(active);initFilters();initImport();initPages();render();}).catch(()=>{if(page==='history')$('history-empty').textContent='曲库暂时加载失败，请刷新页面重试。';$('player-stats').textContent='曲库载入失败';$('results').replaceChildren(el('div','empty','曲库暂时加载失败，请刷新页面重试。'));});
+const aliasesReady=loadAliases();
+loadCatalog().then(({catalog,offline})=>{all=catalog.charts;searchIndex=buildLibrarySearch(all);document.querySelector('.catalog-meta').textContent=['日版',catalog.release].filter(Boolean).join(' ')+(offline?' · 离线缓存':'');initialData={format:'chuni-atlas-scores',formatVersion:1,player:'',snapshot:null,scores:[]};let active=initialData;try{const stored=localStorage.getItem(STORAGE_KEY);if(stored){const raw=JSON.parse(stored);active={...parseScores(raw),updatedAt:typeof raw.updatedAt==='string'&&!Number.isNaN(Date.parse(raw.updatedAt))?raw.updatedAt:null};$('update-status').textContent='';}}catch{$('update-status').textContent='本地成绩无法读取，可重新导入成绩。曲库仍可正常浏览。';}loadScores(active);if(page==='library')initFilters();initImport();initPages();render();
+void aliasesReady.then(aliases=>{
+  searchIndex=buildLibrarySearch(all,aliases);
+  if(page==='library'&&state.q)render();
+  const aliasRow=document.querySelector('#detail .atlas-detail-kv');
+  if($('detail').open&&aliasRow&&detailChart&&!aliasRow.querySelector('[data-chart-alias]')){
+    appendChartAliases(aliasRow,detailChart);
+  }
+});}).catch(()=>{if(page==='history')$('history-empty').textContent='曲库暂时加载失败，请刷新页面重试。';$('player-stats').textContent='曲库载入失败';$('results').replaceChildren(el('div','empty','曲库暂时加载失败，请刷新页面重试。'));});
 
 function importPlan(){
  if(!pendingImport)return null;
@@ -347,6 +415,9 @@ function initImport(){
 }
 
 function initPages(){
+ if(page!=='library'){
+  try{const saved=sessionStorage.getItem(LIBRARY_QUERY_KEY);if(saved?.startsWith('?'))libraryNav(saved);}catch{}
+ }
  $('library-view').hidden=page!=='library';$('rating-view').hidden=page!=='rating';
  for(const link of document.querySelectorAll('[data-page-link]')){if(link.dataset.pageLink===page)link.setAttribute('aria-current','page');}
  const available=[...new Set(all.map(c=>c.version).filter(Boolean))].sort((a,b)=>VERSIONS.indexOf(b)-VERSIONS.indexOf(a));
@@ -364,11 +435,11 @@ function presentLibraryCard(chart){
  return presentChartCard({chart,record,score,rating},position);
 }
 
-function chartCard(chart,card){
+function chartCard(chart,card,alias){
  const button=el('button','b50-card library-card');
  button.type='button';
  button.dataset.diff=chart.difficultyIndex;
- button.setAttribute('aria-label',[card.title,card.difficulty,card.score,card.rating,card.position,card.grade?.label,card.status?.label].filter(Boolean).join(' · '));
+ button.setAttribute('aria-label',[card.title,card.difficulty,card.score,card.rating,card.position,card.grade?.label,card.status?.label,alias?'别名：'+alias:null].filter(Boolean).join(' · '));
  button.onclick=()=>details(chart);
  const cover=el('span','b50-cover','♪');
  if(chart.jacket){
@@ -385,6 +456,7 @@ function chartCard(chart,card){
  }
  const score=el('span',card.grade?'b50-score':'b50-unplayed',card.grade?card.score:'未游玩');
  info.append(title,tags,score);
+ if(alias){const hint=el('span','library-alias','别名：'+alias);hint.title=alias;info.append(hint);}
  const data=el('span','b50-value');
  if(card.rating)data.append(el('small','','Rating'),el('strong','',card.rating.replace('Rating ','')));
  if(card.position){const version=el('small','library-version',card.position);version.title=card.position;data.append(version);}
