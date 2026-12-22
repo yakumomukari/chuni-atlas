@@ -29,3 +29,13 @@ test('song title or alias does not highlight, difficulty-only alias does',()=>{
  for(const term of ['圣诞歌','ジングルベル',' Jingle Bells ','8292'])assert.equal(match(term).highlight.size,0);
  assert.deepEqual([...match('黑 圣诞').highlight].map(c=>c.difficulty),['ULTIMA']);
 });
+
+test('extracted title terms and translations are song-wide, not difficulty highlights',()=>{
+ const charts=[{songId:'101',title:'夜に駆ける',difficulty:'MASTER',difficultyIndex:3},
+  {songId:'101',title:'夜に駆ける',difficulty:'EXPERT',difficultyIndex:2}];
+ const aliases={101:{searchTerms:['奔向夜晚'],charts:{MASTER:['只看紫']}}};
+ const [song]=groupSongs(charts);
+ const index=buildLibrarySearch(charts,aliases);
+ for(const query of ['夜驱','奔向夜晚']) assert.equal(songMatch(song,index,aliases,query)?.highlight.size,0);
+ assert.equal(songMatch(song,index,aliases,'只看紫')?.highlight.size,1);
+});

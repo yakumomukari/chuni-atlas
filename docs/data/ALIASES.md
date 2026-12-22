@@ -10,3 +10,8 @@
 维护时先核对日版 ID、原名、曲师和难度，再登记来源；同名或 ID 映射歧义先留空。可从经许可的数据生成同结构 JSON，提 PR 审核即可。不覆盖曲库定数，不导入玩家数据。
 
 [落雪](https://maimai.lxns.net/docs/api/chunithm)有公开别名接口，但[使用条款](https://maimai.lxns.net/docs/terms-of-use)未确认整库再分发许可，国服数据也不能直接套日版 ID。[水鱼](https://maimai.diving-fish.com/manual/docs/developer/zh-api-document/)的中二 API 没有查到曲目别名接口；[MU NET](https://mumur.net/) 未查到公开别名数据导出和授权。当前没有抓取或复制这些服务的别名库。
+
+## 曲名搜索词
+
+- `searchTerms` 是按日版 ID 登记的直译或简明检索词，不视为社区别名，也不会出现在详情的「歌曲别名」里。译名以曲库原名为准，避免凭空加外号。
+- 搜索索引会从曲名自动抽取汉字，尝试常见的日文汉字／繁体到简体转换，以及移除拉丁曲名中的装饰标点；不改原曲名，不影响成绩匹配或谱面级别名。

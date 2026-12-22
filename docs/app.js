@@ -1,4 +1,4 @@
-import {mountSongs} from './songs-view.mjs?v=1';
+import {mountSongs} from './songs-view.mjs?v=2';
 import {mountBoard} from './b50-board.mjs?v=4';
 import {loadCatalog} from './catalog-cache.mjs';
 import {showJacket} from './jacket-assets.mjs';
@@ -6,7 +6,7 @@ import {mergePlaylogs} from './playlog-data.mjs';
 import {renderPlayHistory} from './play-history.mjs?v=assets-2';
 import {parseScoreFile} from './csv-import.mjs?v=play-history';
 import {summarizeProgress} from './progress.mjs';
-import {buildLibrarySearch,loadAliases,matchLibrarySearch,normalizeSearch} from './library-search.mjs';
+import {buildLibrarySearch,loadAliases,matchLibrarySearch,normalizeSearch} from './library-search.mjs?v=2';
 import {isUnachieved,matchesAchievement,validAchievement} from './library-achievement.mjs';
 import {buildBestLists,VERSIONS,makePushProjection} from './best-lists.mjs?v=detail-1';
 import {downloadBestImage,downloadLibraryImage} from './best-image.mjs?v=assets-2';

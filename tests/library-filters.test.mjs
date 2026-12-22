@@ -62,3 +62,25 @@ test('unavailable or malformed aliases never break canonical search',async()=>{
   assert.equal(matchLibrarySearch(buildLibrarySearch([c],data).get(c),'ジングルベル').alias,'');
  }
 });
+
+test('title-derived Han, simplified forms, punctuation and translations are searchable but not aliases',()=>{
+ const catalog=JSON.parse(readFileSync(new URL('../docs/catalog.json',import.meta.url)));
+ const aliases=JSON.parse(readFileSync(new URL('../docs/data/aliases.json',import.meta.url)));
+ const charts=catalog.charts.filter(c=>c.playable);
+ const index=buildLibrarySearch(charts,aliases);
+ const matches=q=>charts.filter(c=>matchLibrarySearch(index.get(c),normalizeSearch(q)));
+ for(const [q,id] of [['六兆年一夜物语','47'],['千本樱','18'],['黑涂世界宛书简','2748'],['bbkkbkk','3'],['奔向夜晚','2010'],['所以我放弃了音乐','1002']]){
+  const hits=matches(q);
+  assert(hits.some(c=>c.songId===id),q);
+  assert(hits.every(c=>matchLibrarySearch(index.get(c),normalizeSearch(q)).alias===''),q);
+ }
+ for(const [q,id] of [['泡沫世界','2427'],['特大','2035']]){
+  const hits=matches(q);
+  assert(hits.length>0 && hits.every(c=>c.songId===id),q);
+ }
+ const christmas=matches('黑圣诞');
+ assert.equal(christmas.length,1);
+ assert.equal(christmas[0].difficulty,'ULTIMA');
+ const numeric={title:'12★34',songId:'98765',difficulty:'MASTER'};
+ assert.equal(matchLibrarySearch(buildLibrarySearch([numeric]).get(numeric),'1234'),null);
+});

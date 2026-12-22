@@ -1,4 +1,4 @@
-import {normalizeSearch,matchLibrarySearch,buildLibrarySearch} from './library-search.mjs';
+import {normalizeSearch,matchLibrarySearch,buildLibrarySearch} from './library-search.mjs?v=2';
 import {showJacket} from './jacket-assets.mjs';
 import {rankFor} from './best-card.mjs?v=fc-badge';
 
