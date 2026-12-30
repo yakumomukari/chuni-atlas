@@ -1,3 +1,4 @@
+import {parseCustomization} from './customization-data.mjs';
 import {readPlaylogs,clearFromPlaylogs} from './playlog-data.mjs';
 
 export const STORAGE_KEY = 'chuni-atlas.scores.v1';
@@ -120,8 +121,10 @@ export function parseScores(data,{charts=[]}={}) {
  const topSource=container||(!Array.isArray(root)&&SOURCE_NAMES[root.import_source]?root.import_source:sources.size===1?[...sources][0]:'mixed');
  const player=[root.player,root.userData?.userName,root.nickname,root.player?.name,root.username,data.player?.name].find(v=>typeof v==='string'&&v.trim());
  const profile=readPlayerProfile(root,container);
+ const customization=parseCustomization(root);
  return {format:'chuni-atlas-scores',formatVersion:1,player:player?player.slice(0,80):'本地玩家',player_known:root.player_known===false?false:!!player,
   ...(Object.keys(profile).length?{player_profile:profile}:{}),
+  ...(customization?{player_customization:customization}:{}),
   snapshot:typeof root.snapshot==='string'?root.snapshot.slice(0,80):null,
   import_source:topSource,coverage:coverage==='partial'?'partial':['partial','full'].includes(root.coverage)?root.coverage:coverage,
   scores:mergeScores([],scores),...(playlogs.length?{playlogs}:{})};

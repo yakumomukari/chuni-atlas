@@ -1,10 +1,11 @@
+import {mergeCustomization} from './customization-data.mjs';
 import {mountSongs} from './songs-view.mjs?v=2';
 import {mountBoard} from './b50-board.mjs?v=4';
 import {loadCatalog} from './catalog-cache.mjs';
 import {showJacket} from './jacket-assets.mjs';
 import {mergePlaylogs} from './playlog-data.mjs';
 import {renderPlayHistory} from './play-history.mjs?v=assets-2';
-import {parseScoreFile} from './csv-import.mjs?v=play-history';
+import {parseScoreFile} from './csv-import.mjs?v=customize-1';
 import {summarizeProgress} from './progress.mjs';
 import {buildLibrarySearch,loadAliases,matchLibrarySearch,normalizeSearch} from './library-search.mjs?v=2';
 import {isUnachieved,matchesAchievement,validAchievement} from './library-achievement.mjs';
@@ -15,7 +16,7 @@ import {DEFAULT_AVATAR,readAvatar} from './export-avatar.mjs?v=assets-2';
 import {accountDisplayName,storedAccountUser} from './account-profile.mjs?v=1';
 import {recordRating,sortByRecord} from './library-sort.mjs?v=half-up-1';
 import {calculateRating,judgmentTolerance} from './rating.mjs?v=detail-1';
-import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './score-data.mjs?v=play-history';
+import {STORAGE_KEY,parseScores,mergeScores,changesBetween,sourceName} from './score-data.mjs?v=customize-1';
 'use strict';
 const $ = id => document.getElementById(id);
 const DIFFICULTIES = [['','全部'],['BASIC','BASIC'],['ADVANCED','ADVANCED'],['EXPERT','EXPERT'],['MASTER','MASTER'],['ULTIMA','ULTIMA'],['WORLDS_END',"WORLD’S END"]];
@@ -431,8 +432,10 @@ function importPlan(){
  const keepPlayer=!replace&&incoming.player_known===false&&currentData.scores.length;
  const samePlayer=!replace&&(keepPlayer||incoming.player===currentData.player);
  const playlogs=replace?incoming.playlogs:mergePlaylogs(samePlayer?currentData.playlogs:[],incoming.playlogs);
+ const customization=mergeCustomization(currentData.player_customization,incoming.player_customization,samePlayer);
  return {...incoming,
   ...(playlogs?.length?{playlogs}:{}),
+  ...(customization?{player_customization:customization}:{}),
   ...(keepPlayer?{player:currentData.player,player_known:currentData.player_known}:{}),
   ...(samePlayer&&currentData.player_profile?{player_profile:{...currentData.player_profile,...incoming.player_profile}}:{}),
   coverage:!replace&&currentData.coverage==='full'?'full':incoming.coverage,

@@ -330,7 +330,7 @@ button.history-song:hover { text-decoration: underline; }
 .empty .clear-library-filters{display:block;margin:8px auto 0;text-decoration:underline}
 @media(max-width:480px){.achievement-control{gap:4px}}
 
-/* Keep the four destinations readable without pushing the account controls off-screen. */
+/* Keep the five destinations readable without pushing the account controls off-screen. */
 .top .page-nav a {white-space:nowrap}
 @media(max-width:760px){
   .top{height:auto;min-height:0;flex-wrap:wrap;gap:0 8px;padding-block:8px 0}
@@ -338,7 +338,7 @@ button.history-song:hover { text-decoration: underline; }
   .top .catalog-meta{order:1;white-space:nowrap;display:inline}
   .top .theme-toggle{order:2;margin-left:0}
   .top .atlas-nav-login{order:3}
-  .top .page-nav{order:4;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:5px 0 0;gap:0;text-align:center}
+  .top .page-nav{order:4;flex:1 0 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:5px 0 0;gap:0;text-align:center}
   .top .page-nav a{font-size:11px;padding:8px 0}
 }
 @media(max-width:370px){
