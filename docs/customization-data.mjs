@@ -8,7 +8,8 @@ export const CUSTOMIZATION_KINDS={
  namePlate:{itemKind:1,equipKey:'nameplateId'},
  frame:{itemKind:2,equipKey:'frameId'},
  mapIcon:{itemKind:8,equipKey:'mapIconId'},
- stage:{itemKind:13,equipKey:'stageId'}
+ stage:{itemKind:13,equipKey:'stageId'},
+ avatar:{itemKind:11,equipKey:'avatarWear',subEquipKeys:['avatarHead','avatarFace','avatarSkin','avatarItem','avatarFront','avatarBack']}
 };
 const kindsFor=config=>config.itemKinds??[config.itemKind];
 const slotValues=(data,config)=>config.subEquipKeys?.map(k=>Object.hasOwn(data??{},k)?nonNegativeInt(data[k]):undefined);
@@ -72,7 +73,7 @@ export function filterCollection(catalog,model,{q='',status='',category='',versi
  const id=i=>i.id??Number.MAX_SAFE_INTEGER;
  const versionIndex=i=>{const n=COLLECTION_VERSIONS.indexOf(i.version);return n===-1?999:n;};
  const statusIndex=i=>model.equippedItem(i)?0:({owned:1,locked:2,unmapped:3,unknown:4,reference:5,unverified:6}[model.status(i)]??5);
- return rows.sort((a,b)=>(sort==='version'?versionIndex(a)-versionIndex(b):sort==='status'?statusIndex(a)-statusIndex(b):sort==='rarity'?(a.style??999)-(b.style??999):0)||id(a)-id(b));
+ return rows.sort((a,b)=>(sort==='version'?versionIndex(a)-versionIndex(b):sort==='status'?statusIndex(a)-statusIndex(b):sort==='rarity'?(a.style??999)-(b.style??999):sort==='image'?Number(!!b.image)-Number(!!a.image):0)||id(a)-id(b));
 }
 
 // Compact public title snapshot. Conditions are constrained to category rules
@@ -117,4 +118,13 @@ export function expandMapIconCatalog(data){
 
 export function expandStageCatalog(data){
  return {items:data.items,pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
+}
+
+export const AVATAR_SLOTS=Object.freeze(['衣服','头饰','脸饰','皮肤','手持物','前景','背饰']);
+export const avatarSlotForId=id=>Number.isSafeInteger(id)&&id>=0?Math.floor(id/100000)%10:0;
+export function expandAvatarCatalog(data){
+ return {items:data.items.map(item=>({...item,category:AVATAR_SLOTS[item.slot-1]??'未分类'})),pending:(data.pending??[]).map(item=>({...item,category:AVATAR_SLOTS[item.slot-1]??'未分类'})),special:data.special??[],snapshot:data.snapshot};
+}
+export function avatarUnknownRows(model){
+ return unmatchedCollectionRows(model,'企鹅装扮').map(x=>({...x,slot:avatarSlotForId(x.id),category:AVATAR_SLOTS[avatarSlotForId(x.id)-1]??'未分类'}));
 }

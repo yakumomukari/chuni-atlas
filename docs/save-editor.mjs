@@ -1,5 +1,5 @@
-import {openSave,draftValues,listEquipChoices,patchSave} from './save-edit-data.mjs?v=5';
-import {expandTrophyCatalog,expandNameplateCatalog,expandFrameCatalog,expandMapIconCatalog,expandStageCatalog} from './customization-data.mjs?v=6';
+import {openSave,draftValues,listEquipChoices,patchSave} from './save-edit-data.mjs?v=6';
+import {expandTrophyCatalog,expandNameplateCatalog,expandFrameCatalog,expandMapIconCatalog,expandStageCatalog,expandAvatarCatalog} from './customization-data.mjs?v=7';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const dialog=$('save-editor'),cache=new Map();
@@ -7,9 +7,9 @@ let save=null,values={},fileName='',active='',page=1,loadId=0;
 const status=(message='',error=false)=>{$('save-editor-status').textContent=message;$('save-editor-status').classList.toggle('save-error',error);};
 async function loadCatalog(category){
  if(cache.has(category))return cache.get(category);
- const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1',mapIcon:'data/map-icons.json?v=1',stage:'data/stages.json?v=2'}[category];
+ const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1',mapIcon:'data/map-icons.json?v=1',stage:'data/stages.json?v=2',avatar:'data/avatar-accessories.json?v=1'}[category];
  const r=await fetch(path);if(!r.ok)throw Error('装扮数据暂时无法载入');
- const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):category==='frame'?expandFrameCatalog(data):category==='mapIcon'?expandMapIconCatalog(data):category==='stage'?expandStageCatalog(data):expandTrophyCatalog(data);
+ const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):category==='frame'?expandFrameCatalog(data):category==='mapIcon'?expandMapIconCatalog(data):category==='stage'?expandStageCatalog(data):category==='avatar'?expandAvatarCatalog(data):expandTrophyCatalog(data);
  cache.set(category,catalog);return catalog;
 }
 function itemName(category,id){
@@ -22,7 +22,9 @@ function itemName(category,id){
 function renderSlots(){
  const root=$('save-slots');root.replaceChildren();
  if(!save)return;
- for(const f of Object.values(save.fields)){
+ const avatarGroup=save.fields[active]?.category==='avatar';
+ for(const b of document.querySelectorAll('[data-save-group]'))b.setAttribute('aria-pressed',String((b.dataset.saveGroup==='avatar')===avatarGroup));
+ for(const f of Object.values(save.fields).filter(f=>(f.category==='avatar')===avatarGroup)){
   const b=el('button','save-slot');b.type='button';b.disabled=!f.editable;b.setAttribute('aria-pressed',String(f.key===active));b.append(el('span','save-slot-label',f.label),el('strong','save-slot-name',itemName(f.category,values[f.key]??null)));
   if(f.editable&&values[f.key]!==f.original)b.append(el('span','save-slot-before','原：'+itemName(f.category,f.original)));
   b.onclick=()=>{active=f.key;page=1;$('save-query').value='';renderSlots();renderChoices();};root.append(b);
@@ -43,13 +45,13 @@ async function renderChoices(){
  }
  if(save!==current||active!==slot)return;
  renderSlots();
- const result=listEquipChoices(save,slot,catalog,$('save-query').value,page,['mapIcon','namePlate','stage'].includes(field.category)?24:72);
+ const result=listEquipChoices(save,slot,catalog,$('save-query').value,page,['mapIcon','namePlate','stage','avatar'].includes(field.category)?24:72);
  page=result.page;
  grid.replaceChildren();
  for(const item of result.rows){
   const b=el('button','save-choice');b.type='button';const selected=values[slot]===item.id;b.setAttribute('aria-pressed',String(selected));
   const name=el('strong','',item.nameZh||item.name);const meta=el('span','',item.id===-1?'清空副称号':(item.cv?'CV '+item.cv+' · ':item.category?item.category+' · ':'')+'#'+item.id);
-  if(item.image){const image=el('img',field.category==='mapIcon'?'save-icon-preview':'save-plate-preview');image.src=item.image;image.alt=item.name;image.loading='lazy';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();b.append(image);}b.append(name,meta);if(selected)b.append(el('span','save-selected','已选择'));
+  if(item.image){const image=el('img',['mapIcon','avatar'].includes(field.category)?'save-icon-preview':'save-plate-preview');image.src=item.image;image.alt=item.name;image.loading='lazy';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();b.append(image);}b.append(name,meta);if(selected)b.append(el('span','save-selected','已选择'));
   if(item.appearance&&item.appearance!=='unknown')name.classList.add('save-title-preview','trophy-'+item.appearance);
   b.onclick=()=>{if(save!==current||active!==slot)return;values[slot]=item.id;status('');renderSlots();renderChoices();};
   grid.append(b);
@@ -68,6 +70,7 @@ $('open-save-editor').onclick=()=>{dialog.showModal();document.body.classList.ad
 $('close-save-editor').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>document.body.classList.remove('collection-modal-open'));
 $('save-clear').onclick=clear;
+for(const b of document.querySelectorAll('[data-save-group]'))b.onclick=()=>{if(!save)return;const group=b.dataset.saveGroup==='avatar';const f=Object.values(save.fields).find(x=>x.editable&&(x.category==='avatar')===group);if(!f)return;active=f.key;page=1;$('save-query').value='';renderSlots();renderChoices();};
 $('save-input').addEventListener('change',async()=>{
  const f=$('save-input').files[0];if(!f)return;
  const id=++loadId;
@@ -77,7 +80,7 @@ $('save-input').addEventListener('change',async()=>{
   const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());
   const opened=openSave(raw);
   if(id!==loadId)return;
-  fileName=f.name;save=opened;values=draftValues(save);active=Object.keys(values)[0];page=1;$('save-query').value='';
+  fileName=f.name;save=opened;values=draftValues(save);active=(new URL(location.href).searchParams.get('tab')==='avatar'?Object.keys(values).find(k=>save.fields[k].category==='avatar'):null)??Object.keys(values)[0];page=1;$('save-query').value='';
   $('save-editor-controls').hidden=false;status('');renderSlots();await renderChoices();
  }catch(e){if(id===loadId)status(e?.message||'存档读取失败',true);}
 });

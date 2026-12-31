@@ -65,3 +65,10 @@ test('stage slot uses actual kind 13 inventory only; supports the original stage
  assert.equal(patchSave(save,{stageId:99996}).text,raw.replace('"stageId":99999','"stageId":99996'));
  assert.throws(()=>patchSave(save,{stageId:66}));assert.throws(()=>patchSave(save,{stageId:12}));
 });
+test('avatar edits restrict kind 11 and digit-coded slot; cannot equip owned hat as clothes, CPU or unowned item',()=>{
+ const raw=sample.replace('"voiceId":1,"trophyId":','"voiceId":1,"avatarWear":1100001,"avatarHead":1200001,"avatarItem":1500001,"trophyId":').replace('"userItemList":[','"userItemList":[{"itemKind":11,"itemId":1100001,"isValid":true,"stock":1},{"itemKind":11,"itemId":2100001,"isValid":true,"stock":1},{"itemKind":11,"itemId":2200002,"isValid":true,"stock":1},{"itemKind":11,"itemId":9299999,"isValid":true,"stock":1},{"itemKind":11,"itemId":2500001,"isValid":true,"stock":1},');
+ const save=openSave(raw);
+ assert.equal(patchSave(save,{avatarWear:2100001,avatarHead:2200002}).text,raw.replace('"avatarWear":1100001,"avatarHead":1200001','"avatarWear":2100001,"avatarHead":2200002'));
+ assert.throws(()=>patchSave(save,{avatarWear:2200002}));assert.throws(()=>patchSave(save,{avatarHead:9299999}));assert.throws(()=>patchSave(save,{avatarItem:2500002}));
+ assert.deepEqual(listEquipChoices(save,'avatarHead',{items:[]},'').rows.map(x=>x.id),[2200002]);
+});

@@ -176,3 +176,22 @@ test('stage registry distinguishes collectable maps, fixed stages, unverified it
  assert.equal(m.status(stages.items.find(i=>i.id===11)),'owned');
  assert.equal(filterCollection(stages,m,{category:'可收藏'}).length,42);
 });
+
+const {expandAvatarCatalog,avatarUnknownRows,AVATAR_SLOTS}=await import('../docs/customization-data.mjs');
+const avatars=expandAvatarCatalog(JSON.parse(fs.readFileSync(new URL('../docs/data/avatar-accessories.json',import.meta.url))));
+test('penguin costumes classified by source category and equipment slot, CPU special entries excluded',()=>{
+ assert.equal(avatars.items.length,789);assert.equal(avatars.special.length,21);assert.equal(avatars.pending.length,15);
+ assert(avatars.items.every(i=>AVATAR_SLOTS[i.slot-1]===i.category&&Math.floor(i.id/100000)%10===i.slot));
+ assert.equal(avatars.items.find(i=>i.id===2100001).category,'衣服');
+ assert.equal(avatars.items.find(i=>i.id===2200002).category,'头饰');
+ assert.equal(avatars.items.filter(i=>i.image).length,98);
+});
+test('penguin accessories use kind 11, all seven slots, valid inventory, and preserve unmatched parts',()=>{
+ const root={userData:{avatarWear:2100001,avatarHead:2200002,avatarFace:1300001,avatarSkin:1400001,avatarItem:1500001,avatarFront:1600001,avatarBack:1700001},userItemList:[take(2100001,1,true,11),take(2200002,1,true,11),take(1300001,1,true,11),take(1400001,1,true,11),take(1500001,1,true,11),take(1600001,1,true,11),take(1700001,1,true,11),take(2200003,0,true,11),take(2200004,1,false,11),take(2200005,1,true,8),take(2209999,1,true,11),take(9299999,1,true,11)]};
+ const all=parseCustomization(root),m=collectionState(avatars,all.categories.avatar);
+ assert.equal(m.count,7);assert.equal(m.total,789);assert.equal(m.slots.length,7);assert.equal(m.special.length,1);
+ assert.equal(m.equippedSlots(avatars.items.find(i=>i.id===2200002))[0],1);
+ assert.deepEqual(avatarUnknownRows(m).map(x=>[x.id,x.category]),[[2209999,'头饰']]);
+ assert.equal(filterCollection(avatars,m,{category:'头饰',status:'owned'}).length,1);
+ assert.deepEqual(parseCustomization({player_customization:all}),all);
+});

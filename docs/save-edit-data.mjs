@@ -8,7 +8,8 @@ export const EQUIP_FIELDS=Object.freeze([
  {key:'nameplateId',label:'名牌',category:'namePlate',kinds:[1],allowEmpty:false},
  {key:'frameId',label:'头像框',category:'frame',kinds:[2],allowEmpty:false},
  {key:'mapIconId',label:'地图图标',category:'mapIcon',kinds:[8],allowEmpty:false},
- {key:'stageId',label:'舞台背景',category:'stage',kinds:[13],allowEmpty:false}
+ {key:'stageId',label:'舞台背景',category:'stage',kinds:[13],allowEmpty:false},
+ ...['Wear','Head','Face','Skin','Item','Front','Back'].map((key,i)=>({key:'avatar'+key,label:['衣服','头饰','脸饰','皮肤','手持物','前景','背饰'][i],category:'avatar',kinds:[11],avatarSlot:i+1,allowEmpty:false}))
 ].map(Object.freeze));
 const isRecord=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const int=x=>typeof x==='number'&&Number.isSafeInteger(x);
@@ -64,7 +65,7 @@ export function openSave(raw){
   const span=userFields.get(f.key),value=doc.userData[f.key];
   const editable=!!span&&int(value)&&(value>=0||(f.allowEmpty&&value===-1))&&/^-?\d+$/.test(raw.slice(span.start,span.end));
   if(span&&!editable)throw Error('装备字段 '+f.key+' 格式不受支持，已停止修改');
-  const ids=new Set(doc.userItemList.filter(r=>isRecord(r)&&f.kinds.includes(r.itemKind)&&r.isValid===true&&int(r.stock)&&r.stock>0&&int(r.itemId)&&r.itemId>=0).map(r=>r.itemId));
+  const ids=new Set(doc.userItemList.filter(r=>isRecord(r)&&f.kinds.includes(r.itemKind)&&r.isValid===true&&int(r.stock)&&r.stock>0&&int(r.itemId)&&r.itemId>=0&&(!f.avatarSlot||(Math.floor(r.itemId/100000)%10===f.avatarSlot&&Math.floor(r.itemId/1000000)!==9))).map(r=>r.itemId));
   if(f.allowEmpty)ids.add(-1);
   fields[f.key]={...f,editable,original:editable?value:null,span:editable?span:null,ids};
  }
