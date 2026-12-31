@@ -1,4 +1,4 @@
-import {parseScores} from './score-data.mjs?v=customize-2';
+import {parseScores} from './score-data.mjs?v=customize-3';
 
 export function parseCSV(text){
   text=text.replace(/^\uFEFF/,'');

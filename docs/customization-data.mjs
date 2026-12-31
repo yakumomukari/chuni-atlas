@@ -4,7 +4,8 @@ const nonNegativeInt=value=>typeof value==='number'&&Number.isSafeInteger(value)
 // kinds 4/5 are supplementary title inventory, not a second/third copy of a title.
 export const CUSTOMIZATION_KINDS={
  systemVoice:{itemKind:9,equipKey:'voiceId'},
- trophy:{itemKind:3,itemKinds:[3,4,5],equipKey:'trophyId',subEquipKeys:['trophyIdSub1','trophyIdSub2']}
+ trophy:{itemKind:3,itemKinds:[3,4,5],equipKey:'trophyId',subEquipKeys:['trophyIdSub1','trophyIdSub2']},
+ namePlate:{itemKind:1,equipKey:'nameplateId'}
 };
 const kindsFor=config=>config.itemKinds??[config.itemKind];
 const slotValues=(data,config)=>config.subEquipKeys?.map(k=>Object.hasOwn(data??{},k)?nonNegativeInt(data[k]):undefined);
@@ -88,9 +89,16 @@ export function expandTrophyCatalog(data){
  });
  return {items,pending:[],special:data.special??[],snapshot:data.snapshot,sourceVersion:data.sourceVersion};
 }
-export function unmatchedTrophyRows(model){
+export function unmatchedCollectionRows(model,label){
  const ids=new Set(model.unknown.map(x=>x.itemId));
  const specials=new Set(model.special.map(x=>x.itemId));
  for(const id of model.slots??[])if(id!==null&&!specials.has(id)&&model.unknownEquipped?.includes(id))ids.add(id);
- return [...ids].sort((a,b)=>a-b).map(id=>({id,name:'未收录称号 #'+id,category:'未收录',appearance:'unknown',unmatched:true,source:[]}));
+ return [...ids].sort((a,b)=>a-b).map(id=>({id,name:'未收录'+label+' #'+id,category:'未收录',appearance:'unknown',unmatched:true,source:[]}));
+}
+
+export const unmatchedTrophyRows=model=>unmatchedCollectionRows(model,'称号');
+
+export function expandNameplateCatalog(data){
+ const items=data.rows.map(([id,name])=>{const override=data.overrides?.[id]??{};return {id,name,image:data.imageTemplate.replace('{id}',String(id)),...override,source:[data.source,data.imageSource,...(override.conditionSource?[override.conditionSource]:[])]};});
+ return {items,pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
 }

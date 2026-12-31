@@ -107,3 +107,22 @@ test('title data does not enter cloud sync payload',()=>{
  assert(doc.player_customization.categories.trophy.records.length);
  assert(!('player_customization' in planSync(JSON.stringify(doc),null).payload));
 });
+
+const {expandNameplateCatalog,unmatchedCollectionRows}=await import('../docs/customization-data.mjs');
+const plateData=JSON.parse(fs.readFileSync(new URL('../docs/data/nameplates.json',import.meta.url)));
+const plates=expandNameplateCatalog(plateData);
+test('nameplate catalog separates ordinary, pending and random IDs with real-source URLs',()=>{
+ assert.equal(plates.items.length,850);assert.equal(plates.pending.length,14);
+ assert.equal(new Set(plates.items.map(i=>i.id)).size,850);assert.equal(plates.special[0].id,99996);
+ assert.equal(plates.items.find(i=>i.id===2).image,'https://assets2.lxns.net/chunithm/plate/2.png');
+ assert(plates.pending.every(i=>i.id===null&&!i.image));
+ assert.equal(plates.items[0].unlockMethod,'初始持有');
+});
+test('nameplates use itemKind 1, valid stock only; preserve unknown and special',()=>{
+ const root={userData:{voiceId:66,trophyId:189,nameplateId:2},userItemList:[take(1,1,true,1),take(2,1,true,1),take(2,1,true,1),take(3,0,true,1),take(4,1,false,1),take(99996,1,true,1),take(123456,1,true,1),take(66,1,true,9),take(189,1,true,3)]};
+ const all=parseCustomization(root),m=collectionState(plates,all.categories.namePlate);
+ assert.equal(m.count,2);assert.equal(m.total,850);assert.equal(m.special.length,1);assert.equal(m.equipped,2);
+ assert.deepEqual(unmatchedCollectionRows(m,'名牌').map(i=>i.id),[123456]);assert.equal(m.status(plates.pending[0]),'unmapped');
+ assert.equal(collectionState(plates,parseCustomization({userData:{voiceId:1}}).categories.namePlate).status(plates.items[0]),'unknown');
+ assert.deepEqual(parseCustomization({player_customization:all}),all);
+});

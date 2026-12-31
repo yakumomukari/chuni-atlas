@@ -1,5 +1,5 @@
-import {STORAGE_KEY} from './score-data.mjs?v=customize-2';
-import {parseCustomization,collectionState,filterCollection,COLLECTION_VERSIONS,expandTrophyCatalog,unmatchedTrophyRows} from './customization-data.mjs?v=2';
+import {STORAGE_KEY} from './score-data.mjs?v=customize-3';
+import {parseCustomization,collectionState,filterCollection,COLLECTION_VERSIONS,expandTrophyCatalog,expandNameplateCatalog,unmatchedCollectionRows} from './customization-data.mjs?v=3';
 import {accountDisplayName,storedAccountUser} from './account-profile.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(txt!=null)node.textContent=txt;return node;};
@@ -8,7 +8,8 @@ const titleSlots=['主称号','副称号 1','副称号 2'];
 const caches=new Map();
 const configs={
  systemVoice:{label:'系统语音',unit:'项',data:'data/system-voices.json?v=1',extract:data=>data.categories.systemVoice,card:voiceCard,detail:voiceDetails,pageSize:Infinity,search:'搜索角色、声优或语音 ID',categoryLabel:'系列',hasVersion:true},
- trophy:{label:'称号',unit:'枚',data:'data/trophies.json?v=1',extract:expandTrophyCatalog,card:trophyCard,detail:trophyDetails,pageSize:96,search:'搜索称号、ID、获取条件',categoryLabel:'样式',hasVersion:false}
+ trophy:{label:'称号',unit:'枚',data:'data/trophies.json?v=1',extract:expandTrophyCatalog,card:trophyCard,detail:trophyDetails,pageSize:96,search:'搜索称号、ID、获取条件',categoryLabel:'样式',hasVersion:false},
+ namePlate:{label:'名牌',unit:'张',data:'data/nameplates.json?v=1',extract:expandNameplateCatalog,card:plateCard,detail:plateDetails,pageSize:24,search:'搜索名牌或 ID',categoryLabel:'类型',hasVersion:false,hasCategory:false}
 };
 const conf=()=>configs[category];
 const dialog=$('detail');
@@ -30,7 +31,7 @@ function refresh(){
  if(!catalog)return;
  const {data,inventory}=getLocal();activePlayer=data;
  model=collectionState(catalog,inventory);
- const isTitle=category==='trophy', cfg=conf();
+ const isTitle=category==='trophy',isPlate=category==='namePlate', cfg=conf();
  $('collection-player').textContent=data?.player||cfg.label;
  $('collection-import').textContent=data?'重新导入':'导入玩家数据';
  $('collection-count').textContent=model.complete?`${model.count} / ${model.total}`:`${model.total.toLocaleString('zh-CN')} ${cfg.unit}已编号${cfg.label}`;
@@ -39,10 +40,10 @@ function refresh(){
  $('collection-percent').textContent=model.percent.toFixed(1)+'%';
  const notes=[];
  if(!model.complete)notes.push(data?'旧版或非完整 MuNET 数据缺少持有清单，请重新导入完整 JSON':'导入完整 MuNET JSON 后查看收集状态');
- if(catalog.pending?.length)notes.push(`${catalog.pending.length} 项日版新语音编号待核实，暂不计入进度`);
- if(isTitle)notes.push('公开道具快照非完整 Mate PLUS，收集率仅按已收录编号计算');
- const unmatched=isTitle?unmatchedTrophyRows(model):[];
- const missing=isTitle?unmatched.length:new Set(model.unknown.map(r=>r.itemId)).size;
+ if(catalog.pending?.length)notes.push(`${catalog.pending.length} 项日版新${cfg.label}编号待核实，暂不计入进度`);
+ if(isTitle||isPlate)notes.push('收集率按公开目录已收录编号计算');
+ const unmatched=isTitle||isPlate?unmatchedCollectionRows(model,cfg.label):[];
+ const missing=isTitle||isPlate?unmatched.length:new Set(model.unknown.map(r=>r.itemId)).size;
  if(missing)notes.push(`${missing} 个未收录${cfg.label} ID 已保留`);
  if(isTitle&&model.slots.some(id=>id!==null)){
   notes.push(model.slots.map((id,i)=>id===null?null:titleSlots[i]+'：'+(catalog.items.find(x=>x.id===id)?.name??catalog.special.find(x=>x.id===id)?.nameZh??'#'+id)).filter(Boolean).join(' / '));
@@ -56,9 +57,9 @@ function refresh(){
  $('voice-sort').querySelector('[value="status"]').disabled=!model.complete;
  if(!model.complete){if(['owned','locked'].includes($('voice-status').value))$('voice-status').value='';if($('voice-sort').value==='status')$('voice-sort').value='id';}
  const note=$('voice-data-body');note.replaceChildren();
- const links=isTitle?[['AquaDX 道具表','https://aquadx.net/d/chu3/00/all-items.json'],['日版称号 Wiki','https://wikiwiki.jp/chunithmwiki/称号一覧上部'],['乐曲称号','https://wikiwiki.jp/chunithmwiki/楽曲プレイ称号一覧'],['进度称号','https://wikiwiki.jp/chunithmwiki/進行度・他ゲーム連動称号一覧']]:[['日版语音 Wiki','https://wikiwiki.jp/chunithmwiki/システムボイス'],['AquaDX 道具表','https://aquadx.net/d/chu3/00/all-items.json'],['SEGA 角色资料','https://chunithm.sega.jp/character/'],['落雪资源文档','https://maimai.lxns.net/docs/api/chunithm']];
- note.append(el('p','',isTitle?'编号、原名和样式来自 AquaDX 公开道具表（非完整 Mate PLUS）。普通、铜、银、金、铂、虹与特殊称号按公开规则制作 CSS 近似样式，并非原版像素素材。未核实获取条件显示待核实；原版获取方式与 MuNET 持有状态分开。':'编号来自 AquaDX 公开静态道具表；获取条件与声优参考日版攻略 Wiki；角色图为官方立绘或落雪公开角色图标。原版获取方式不代表 MuNET 的实时解锁状态。'));
- if(!isTitle&&model.unknown.length)note.append(el('p','', '未匹配编号：'+[...new Set(model.unknown.map(i=>i.itemId))].join('、')));
+ const links=isPlate?[['AquaDX 道具表','https://aquadx.net/d/chu3/00/all-items.json'],['日版名牌 Wiki','https://wikiwiki.jp/chunithmwiki/ネームプレート'],['落雪资源文档','https://maimai.lxns.net/docs/api/chunithm']]:isTitle?[['AquaDX 道具表','https://aquadx.net/d/chu3/00/all-items.json'],['日版称号 Wiki','https://wikiwiki.jp/chunithmwiki/称号一覧上部'],['乐曲称号','https://wikiwiki.jp/chunithmwiki/楽曲プレイ称号一覧'],['进度称号','https://wikiwiki.jp/chunithmwiki/進行度・他ゲーム連動称号一覧']]:[['日版语音 Wiki','https://wikiwiki.jp/chunithmwiki/システムボイス'],['AquaDX 道具表','https://aquadx.net/d/chu3/00/all-items.json'],['SEGA 角色资料','https://chunithm.sega.jp/character/'],['落雪资源文档','https://maimai.lxns.net/docs/api/chunithm']];
+ note.append(el('p','',isPlate?'名牌原名和编号来自 AquaDX 公开快照，素材为落雪公开实际名牌图片。资料不完整时保留编号与原名，未核实的获取方式不猜测。':isTitle?'编号、原名和样式来自 AquaDX 公开道具表（非完整 Mate PLUS）。普通、铜、银、金、铂、虹与特殊称号按公开规则制作 CSS 近似样式，并非原版像素素材。未核实获取条件显示待核实；原版获取方式与 MuNET 持有状态分开。':'编号来自 AquaDX 公开静态道具表；获取条件与声优参考日版攻略 Wiki；角色图为官方立绘或落雪公开角色图标。原版获取方式不代表 MuNET 的实时解锁状态。'));
+ if(!isTitle&&!isPlate&&model.unknown.length)note.append(el('p','', '未匹配编号：'+[...new Set(model.unknown.map(i=>i.itemId))].join('、')));
  if(model.special.length)note.append(el('p','', '特殊编号（不计入进度）：'+[...new Set(model.special.map(i=>i.itemId))].join('、')));
  for(const [label,url] of links){const a=el('a','',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';note.append(a);}
  const option=$('voice-category').querySelector('[value="未收录"]');
@@ -121,13 +122,41 @@ function trophyDetails(item){
  if(item.unmatched)wrap.append(el('p','collection-note','玩家原始编号已保留，公开道具表暂未提供对应名称。'));
  root.append(wrap);
 }
+function plateImage(item,detail=false){
+ const picture=el('div','plate-art');
+ const missing=el('span','plate-missing',item.unmatched?'素材未收录':'素材暂缺');missing.hidden=!!item.image;picture.append(missing);
+ if(item.image){
+  const img=el('img');img.alt=item.name;img.loading=detail?'eager':'lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+  img.onerror=()=>{img.remove();missing.hidden=false;};img.src=item.image;picture.append(img);
+ }
+ return picture;
+}
+function plateCard(item){
+ const state=model.status(item),equipped=model.equippedItem(item);
+ const card=el('button','plate-card');card.type='button';card.dataset.status=state;card.classList.toggle('locked',state==='locked'&&!equipped);card.classList.toggle('equipped',equipped);
+ const picture=plateImage(item);
+ if(equipped)picture.append(el('span','voice-equipped','使用中'));
+ else if(state==='locked')picture.append(el('span','plate-lock','未解锁'));else if(state==='unmapped')picture.append(el('span','voice-pending','ID 待核实'));
+ const info=el('div','plate-info');info.append(el('strong','',item.nameZh||item.name),el('span','',item.id===null?'—':'#'+item.id));card.append(picture,info);
+ card.setAttribute('aria-label',item.name+' · '+statusNames[state]+(equipped?' · 使用中':''));card.onclick=()=>showDetails(item);return card;
+}
+function plateDetails(item){
+ const root=$('detail-content');root.replaceChildren();
+ const wrap=el('div','plate-detail');const h=el('h2','',item.nameZh||item.name);h.id='atlas-detail-title';wrap.append(h,plateImage(item,true));
+ const dl=el('dl','voice-detail-kv');
+ for(const [k,v] of [['原名',item.name],['名牌 ID',item.id===null?'待核实':String(item.id)],['获取方式',item.unlockMethod??'待核实'],['解锁状态',statusNames[model.status(item)]],['装备状态',model.equipped!==null?(model.equippedItem(item)?'使用中':'未装备'):'未知']])dl.append(el('dt','',k),el('dd','',v));
+ wrap.append(dl);
+ for(const [i,url] of (item.source??[]).entries()){const a=el('a','voice-source',i===0?'资料来源':i===1?'素材来源':'获取条件参考');a.href=url;a.target='_blank';a.rel='noopener noreferrer';wrap.append(a);}
+ if(item.unmatched)wrap.append(el('p','collection-note','未收录编号已保留，不使用其他素材代替。'));
+ root.append(wrap);
+}
 function showDetails(item){
  conf().detail(item);dialog.showModal();document.body.classList.add('collection-modal-open');
 }
 function filterValues(){return {q:$('voice-search').value,status:$('voice-status').value,category:$('voice-category').value,version:$('voice-version').value,sort:$('voice-sort').value};}
 function render(reset=false){
  if(!model)return;if(reset)page=1;
- const displayed=category==='trophy'?{...catalog,pending:unmatchedTrophyRows(model)}:catalog;
+ const displayed=category==='trophy'||category==='namePlate'?{...catalog,pending:[...(catalog.pending??[]),...unmatchedCollectionRows(model,conf().label)]}:catalog;
  const rows=filterCollection(displayed,model,filterValues()),size=conf().pageSize;
  const last=Number.isFinite(size)?Math.max(1,Math.ceil(rows.length/size)):1;
  page=Math.min(last,Math.max(1,page));
@@ -143,17 +172,18 @@ function resetFilters(){for(const id of ['voice-search','voice-status','voice-ca
 async function selectCategory(key){
  if(!configs[key])key='systemVoice';
  if(dialog.open)dialog.close();category=key;catalog=null;model=null;resetFilters();
- const cfg=conf(),isTitle=key==='trophy';
+ const cfg=conf(),isTitle=key==='trophy',isPlate=key==='namePlate';
  for(const b of document.querySelectorAll('[data-collection]'))b.setAttribute('aria-pressed',String(b.dataset.collection===key));
- $('voice-grid').classList.toggle('trophy-grid',isTitle);
+ $('voice-grid').classList.toggle('trophy-grid',isTitle);$('voice-grid').classList.toggle('plate-grid',isPlate);document.querySelector('.collection-filter').classList.toggle('plate-filters',isPlate);
  $('voice-grid').setAttribute('aria-label',cfg.label+'图鉴');
  $('voice-grid').replaceChildren();$('collection-count').textContent='—';$('collection-player').textContent=cfg.label;$('collection-note').textContent='';$('collection-progress').hidden=true;$('collection-pagination').hidden=true;
  $('voice-results').textContent='载入中…';$('voice-search').placeholder=cfg.search;
- $('voice-search').setAttribute('aria-label',isTitle?'搜索称号':'搜索系统语音');
+ $('voice-search').setAttribute('aria-label','搜索'+cfg.label);
  $('collection-category-label').textContent=cfg.categoryLabel;
  $('collection-version-filter').hidden=!cfg.hasVersion;
- $('voice-sort').querySelector('[value="version"]').hidden=!cfg.hasVersion;
- $('voice-sort').querySelector('[value="rarity"]').hidden=!isTitle;
+ $('collection-category-filter').hidden=cfg.hasCategory===false;
+ $('voice-sort').querySelector('[value="version"]').hidden=!cfg.hasVersion;$('voice-sort').querySelector('[value="version"]').disabled=!cfg.hasVersion;
+ $('voice-sort').querySelector('[value="rarity"]').hidden=!isTitle;$('voice-sort').querySelector('[value="rarity"]').disabled=!isTitle;
  for(const id of ['voice-category','voice-version'])$(id).replaceChildren(new Option(id==='voice-category'?'全部'+cfg.categoryLabel:'全部版本',''));
  try{
   if(!caches.has(key)){const r=await fetch(cfg.data);if(!r.ok)throw Error('catalog');caches.set(key,cfg.extract(await r.json()));}
@@ -171,8 +201,8 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoun
 $('voice-search').addEventListener('input',()=>render(true));
 for(const id of ['voice-status','voice-category','voice-version','voice-sort'])$(id).addEventListener('change',()=>render(true));
 $('voice-reset').onclick=()=>{resetFilters();render();};
-for(const b of document.querySelectorAll('[data-collection]'))b.onclick=()=>{if(b.dataset.collection!==category){const u=new URL(location.href);if(b.dataset.collection==='trophy')u.searchParams.set('tab','trophy');else u.searchParams.delete('tab');history.replaceState(null,'',u);selectCategory(b.dataset.collection);}};
+for(const b of document.querySelectorAll('[data-collection]'))b.onclick=()=>{if(b.dataset.collection!==category){const u=new URL(location.href);if(b.dataset.collection!=='systemVoice')u.searchParams.set('tab',b.dataset.collection);else u.searchParams.delete('tab');history.replaceState(null,'',u);selectCategory(b.dataset.collection);}};
 for(const [id,dir] of [['collection-prev',-1],['collection-next',1]])$(id).onclick=()=>{page+=dir;render();$('voice-grid').scrollIntoView({block:'start',behavior:'instant'});};
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY||e.key===null){if(dialog.open)dialog.close();refresh();}});
 window.addEventListener('pageshow',()=>{if(dialog.open)dialog.close();refresh();});
-selectCategory(new URL(location.href).searchParams.get('tab')==='trophy'?'trophy':'systemVoice');
+selectCategory(new URL(location.href).searchParams.get('tab')??'systemVoice');

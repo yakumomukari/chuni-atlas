@@ -37,3 +37,10 @@ test('reject normalized or partial files, duplicate equip fields and malformed J
  const s=openSave(noSub);assert.equal(s.fields.trophyIdSub1.editable,false);
  assert.throws(()=>patchSave(s,{trophyIdSub1:123}));
 });
+test('nameplate slot changes only nameplateId and only valid itemKind 1',()=>{
+ const raw=sample.replace('"voiceId":1,"trophyId":','"voiceId":1,"nameplateId":1,"trophyId":').replace('"userItemList":[','"userItemList":[{"itemKind":1,"itemId":1,"isValid":true,"stock":1},{"itemKind":1,"itemId":2,"isValid":true,"stock":1},{"itemKind":1,"itemId":3,"isValid":false,"stock":1},');
+ const save=openSave(raw);assert.equal(save.fields.nameplateId.original,1);
+ assert.equal(patchSave(save,{nameplateId:2}).text,raw.replace('"nameplateId":1','"nameplateId":2'));
+ assert.throws(()=>patchSave(save,{nameplateId:66}));
+ assert.throws(()=>patchSave(save,{nameplateId:3}));
+});
