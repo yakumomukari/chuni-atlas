@@ -7,7 +7,8 @@ export const CUSTOMIZATION_KINDS={
  trophy:{itemKind:3,itemKinds:[3,4,5],equipKey:'trophyId',subEquipKeys:['trophyIdSub1','trophyIdSub2']},
  namePlate:{itemKind:1,equipKey:'nameplateId'},
  frame:{itemKind:2,equipKey:'frameId'},
- mapIcon:{itemKind:8,equipKey:'mapIconId'}
+ mapIcon:{itemKind:8,equipKey:'mapIconId'},
+ stage:{itemKind:13,equipKey:'stageId'}
 };
 const kindsFor=config=>config.itemKinds??[config.itemKind];
 const slotValues=(data,config)=>config.subEquipKeys?.map(k=>Object.hasOwn(data??{},k)?nonNegativeInt(data[k]):undefined);
@@ -49,12 +50,13 @@ export function collectionState(catalog,inventory){
  const equipped=inventory?.equippedId??null;
  const slots=[equipped,...(inventory?.subEquippedIds??[])];
  const complete=inventory?.complete===true;
- const count=[...known].filter(id=>owned.has(id)).length;
+ const eligible=catalog.items.filter(item=>item.collectible!==false&&item.collectible!==null);
+ const count=eligible.filter(item=>owned.has(item.id)).length;
  const unknownEquipped=slots.filter(id=>id!==null&&!known.has(id)&&!special.has(id));
  const unknown=(inventory?.records??[]).filter(r=>!known.has(r.itemId)&&!special.has(r.itemId));
- return {complete,count,total:known.size,percent:known.size?count/known.size*100:0,equipped,slots,unknown,unknownEquipped,
+ return {complete,count,total:eligible.length,percent:eligible.length?count/eligible.length*100:0,equipped,slots,unknown,unknownEquipped,
   special:(inventory?.records??[]).filter(r=>special.has(r.itemId)),
-  status(item){return item.id===null?'unmapped':owned.has(item.id)?'owned':complete?'locked':'unknown';},
+  status(item){return item.id===null?'unmapped':owned.has(item.id)?'owned':item.collectible===false?'reference':item.collectible===null?'unverified':complete?'locked':'unknown';},
   equippedItem(item){return item.id!==null&&slots.includes(item.id);},
   equippedSlots(item){return slots.flatMap((id,i)=>id!==null&&id===item.id?[i]:[]);}};
 }
@@ -69,7 +71,7 @@ export function filterCollection(catalog,model,{q='',status='',category='',versi
  });
  const id=i=>i.id??Number.MAX_SAFE_INTEGER;
  const versionIndex=i=>{const n=COLLECTION_VERSIONS.indexOf(i.version);return n===-1?999:n;};
- const statusIndex=i=>model.equippedItem(i)?0:({owned:1,locked:2,unmapped:3,unknown:4}[model.status(i)]??5);
+ const statusIndex=i=>model.equippedItem(i)?0:({owned:1,locked:2,unmapped:3,unknown:4,reference:5,unverified:6}[model.status(i)]??5);
  return rows.sort((a,b)=>(sort==='version'?versionIndex(a)-versionIndex(b):sort==='status'?statusIndex(a)-statusIndex(b):sort==='rarity'?(a.style??999)-(b.style??999):0)||id(a)-id(b));
 }
 
@@ -111,4 +113,8 @@ export function expandFrameCatalog(data){
 
 export function expandMapIconCatalog(data){
  return {items:data.items.map(item=>({...item,image:data.imageTemplate.replace('{id}',String(item.id))})),pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
+}
+
+export function expandStageCatalog(data){
+ return {items:data.items,pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
 }

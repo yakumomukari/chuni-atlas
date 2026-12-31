@@ -58,3 +58,10 @@ test('map icon edit only changes the allowed owned kind 8 slot and no unrelated 
  assert.equal(patchSave(save,{mapIconId:2}).text,raw.replace('"mapIconId":1','"mapIconId":2'));
  assert.throws(()=>patchSave(save,{mapIconId:66}));assert.throws(()=>patchSave(save,{mapIconId:3}));
 });
+test('stage slot uses actual kind 13 inventory only; supports the original stage and random special IDs',()=>{
+ const raw=sample.replace('"voiceId":1,"trophyId":','"voiceId":1,"stageId":99999,"trophyId":').replace('"userItemList":[','"userItemList":[{"itemKind":13,"itemId":99999,"isValid":true,"stock":1},{"itemKind":13,"itemId":99996,"isValid":true,"stock":1},{"itemKind":13,"itemId":11,"isValid":true,"stock":1},');
+ const save=openSave(raw);
+ assert.equal(patchSave(save,{stageId:11}).text,raw.replace('"stageId":99999','"stageId":11'));
+ assert.equal(patchSave(save,{stageId:99996}).text,raw.replace('"stageId":99999','"stageId":99996'));
+ assert.throws(()=>patchSave(save,{stageId:66}));assert.throws(()=>patchSave(save,{stageId:12}));
+});

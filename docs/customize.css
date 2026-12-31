@@ -40,3 +40,9 @@
 @media(min-width:761px){.collection-filter.map-icon-filters{grid-template-columns:minmax(180px,2fr) repeat(3,minmax(85px,1fr))}}
 @media(max-width:1050px){.map-icon-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:760px){.map-icon-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.map-icon-grid .plate-art{padding:4px}.map-icon-grid .plate-info{min-height:26px;flex-wrap:wrap}}
+
+.stage-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stage-grid .plate-art,.stage-detail .plate-art{aspect-ratio:2.35;background:var(--panel);object-fit:contain}
+.stage-grid .plate-info strong{font-size:13px}
+.stage-detail .plate-art{max-height:60dvh}
+@media(max-width:760px){.stage-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.stage-grid .plate-info strong{font-size:11px}}

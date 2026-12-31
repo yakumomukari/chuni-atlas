@@ -160,3 +160,19 @@ test('map icon owned/equipped status reads only kind 8, retains unknowns and ran
  assert.deepEqual(parseCustomization({player_customization:all}),all);
  assert.equal(collectionState(icons,parseCustomization({userData:{voiceId:1}}).categories.mapIcon).status(icons.items[0]),'unknown');
 });
+
+const {expandStageCatalog}=await import('../docs/customization-data.mjs');
+const stages=expandStageCatalog(JSON.parse(fs.readFileSync(new URL('../docs/data/stages.json',import.meta.url))));
+test('stage registry distinguishes collectable maps, fixed stages, unverified items and special equipment modes',()=>{
+ assert.equal(stages.items.length,199);
+ assert.equal(stages.items.filter(x=>x.collectible===true).length,33);
+ assert.equal(stages.special.length,2);assert.equal(stages.pending.length,9);
+ assert.equal(stages.items.find(i=>i.id===11).collectible,true);
+ assert.equal(stages.items.find(i=>i.id===1).collectible,false);
+ assert.equal(stages.items.find(i=>i.id===8001).collectible,null);
+ const m=collectionState(stages,parseCustomization({userData:{stageId:99999},userItemList:[take(11,1,true,13),take(12,0,true,13),take(1,1,true,9),take(99996,1,true,13),take(99999,1,true,13)]}).categories.stage);
+ assert.equal(m.count,1);assert.equal(m.total,33);assert.equal(m.equipped,99999);assert.equal(m.special.length,2);
+ assert.equal(m.status(stages.items.find(i=>i.id===1)),'reference');assert.equal(m.status(stages.items.find(i=>i.id===8001)),'unverified');
+ assert.equal(m.status(stages.items.find(i=>i.id===11)),'owned');
+ assert.equal(filterCollection(stages,m,{category:'可收藏'}).length,42);
+});
