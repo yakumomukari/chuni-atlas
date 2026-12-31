@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "snapshot": "2026-12-31",
+  "source": "https://aquadx.net/d/chu3/00/all-items.json",
+  "sourceSha256": "9982a386fbf62d85c0728c289049b4ccd4af18621ab8982ec8cd5f9c6b6465b9",
+  "mappingSource": "https://github.com/MewoLab/AquaDX/blob/7fcf0aaa123a075e0d50252dea9d1e99b434e70a/AquaNet/src/components/settings/ChuniSettings.svelte",
+  "items": [
+    {
+      "id": 1,
+      "name": "NEW",
+      "image": null,
+      "unlockMethod": null
+    },
+    {
+      "id": 2,
+      "name": "SUN",
+      "image": null,
+      "unlockMethod": null
+    },
+    {
+      "id": 3,
+      "name": "LMN",
+      "image": null,
+      "unlockMethod": null
+    },
+    {
+      "id": 4,
+      "name": "VRS",
+      "image": null,
+      "unlockMethod": null
+    },
+    {
+      "id": 1000,
+      "name": "LinkedVerse",
+      "image": null,
+      "unlockMethod": null
+    },
+    {
+      "id": 1100,
+      "name": "UnlockChallenge",
+      "image": null,
+      "unlockMethod": null
+    }
+  ],
+  "pending": [],
+  "special": []
+}

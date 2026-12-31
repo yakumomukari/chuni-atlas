@@ -321,3 +321,45 @@ button.history-song:hover { text-decoration: underline; }
   .history-performance { font-size: 12px; }
   .history-badges { font-size: 8px; }
 }
+
+/* Library search and achievement controls */
+.achievement-control{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+#exclude-unplayed-wrap{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;color:var(--ink);font-size:11px;cursor:pointer}
+#exclude-unplayed{margin:0;accent-color:var(--orange)}
+.library-alias{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--muted)}
+.empty .clear-library-filters{display:block;margin:8px auto 0;text-decoration:underline}
+@media(max-width:480px){.achievement-control{gap:4px}}
+
+/* Keep the five destinations readable without pushing the account controls off-screen. */
+.top .page-nav a {white-space:nowrap}
+@media(max-width:760px){
+  .top{height:auto;min-height:0;flex-wrap:wrap;gap:0 8px;padding-block:8px 0}
+  .top .brand{order:0;margin-right:auto;white-space:nowrap}
+  .top .catalog-meta{order:1;white-space:nowrap;display:inline}
+  .top .theme-toggle{order:2;margin-left:0}
+  .top .atlas-nav-login{order:3}
+  .top .page-nav{order:4;flex:1 0 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:5px 0 0;gap:0;text-align:center}
+  .top .page-nav a{font-size:11px;padding:8px 0}
+}
+@media(max-width:370px){
+  .top .brand{font-size:15px}
+  .top .catalog-meta{font-size:9px}
+  .top .atlas-nav-login span{max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .theme-toggle span{display:none}
+}
+#library-player:has(#player-overview[hidden]){padding:8px 12px}
+#library-player:has(#player-overview[hidden]) .import-zone{margin-top:0}
+#library-player #player-overview{margin:0}
+#library-player #player-overview .player-heading{gap:10px;min-height:22px;flex-wrap:wrap}
+#library-player #player-overview #data-date{margin-left:auto;margin-right:4px}
+#library-player #player-overview:not([open])+.player-tools-row .import-zone{margin-top:6px}
+.atlas-fold > summary{cursor:pointer;list-style:none;font-weight:700}
+.atlas-fold > summary::-webkit-details-marker{display:none}
+.atlas-fold > summary::after{content:"";display:inline-block;width:6px;height:6px;flex:none;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);vertical-align:.22em;margin-left:8px}
+.atlas-fold[open] > summary::after{transform:rotate(225deg);vertical-align:-.05em}
+.scoped-plays{list-style:none;margin:6px 0 0;padding:0;font-variant-numeric:tabular-nums}
+.scoped-plays li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.scoped-plays :is(time,small){display:block;color:var(--muted);font-size:11px}
+.scoped-plays button,.scoped-more{border:0;background:none;color:var(--ink);padding:0;text-align:left;text-decoration:underline}
+.scoped-plays .scoped-play-value{text-align:right;white-space:nowrap}
+.scoped-more{margin-top:7px}

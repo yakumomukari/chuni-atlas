@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="查询中二节奏曲目及谱面。"><title>歌曲查询 · CHUNI ATLAS</title>
+<script src="theme.js"></script><link rel="stylesheet" href="style.css?v=customize-1"><script src="app.js?v=customize-7" type="module"></script>
+<link rel="stylesheet" href="b50.css?v=ia-1">
+<link rel="stylesheet" href="songs.css?v=1">
+</head>
+<body data-page="songs">
+<header class="top"><a class="brand" href="./" aria-label="中二谱面库首页">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="songs.html" data-page-link="songs">歌曲查询</a><a href="./" data-page-link="library">谱面库</a><a href="rating.html" data-page-link="rating">B30 / N20</a><a href="history.html" data-page-link="history">游玩记录</a><a href="customize.html" data-page-link="customize">个性装扮</a></nav><span class="catalog-meta">日版 Mate PLUS</span><button id="theme-toggle" class="theme-toggle" type="button" hidden><svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>夜间模式</span></button><a href="sync.html" class="atlas-nav-login"><span>登录</span></a></header>
+<main><section id="songs-view" class="catalog song-query" aria-label="歌曲查询"><p class="empty">正在加载曲库…</p></section></main>
+<select id="new-version" hidden aria-label="新曲版本"></select>
+<dialog id="detail" aria-labelledby="atlas-detail-title"><button id="close-dialog" type="button" autofocus aria-label="关闭详情">×</button><div id="detail-content"></div></dialog>
+</body>
+</html>
