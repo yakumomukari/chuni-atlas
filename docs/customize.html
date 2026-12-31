@@ -2,19 +2,20 @@
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="description" content="CHUNI ATLAS 系统语音收集图鉴">
 <title>个性装扮 · CHUNI ATLAS</title><script src="theme.js"></script>
-<link rel="stylesheet" href="style.css?v=customize-1"><link rel="stylesheet" href="b50.css?v=ia-1"><link rel="stylesheet" href="customize.css?v=1">
-<script type="module" src="customize.mjs?v=1"></script></head>
+<link rel="stylesheet" href="style.css?v=customize-1"><link rel="stylesheet" href="b50.css?v=ia-1"><link rel="stylesheet" href="customize.css?v=2">
+<script type="module" src="customize.mjs?v=2"></script></head>
 <body data-page="customize"><header class="top"><a class="brand" href="./" aria-label="中二谱面库首页">中二谱面库</a><nav class="page-nav" aria-label="页面导航"><a href="songs.html" data-page-link="songs">歌曲查询</a><a href="./" data-page-link="library">谱面库</a><a href="rating.html" data-page-link="rating">B30 / N20</a><a href="history.html" data-page-link="history">游玩记录</a><a href="customize.html" data-page-link="customize" aria-current="page">个性装扮</a></nav><span class="catalog-meta">日版 Mate PLUS</span><button id="theme-toggle" class="theme-toggle" type="button" hidden><svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>夜间模式</span></button><a href="sync.html" class="atlas-nav-login"><span>登录</span></a></header>
-<main class="customize-main"><div class="customize-heading"><h1>个性装扮</h1><nav class="collection-tabs" aria-label="装扮分类"><button type="button" aria-current="page">系统语音</button></nav></div>
+<main class="customize-main"><div class="customize-heading"><h1>个性装扮</h1><nav class="collection-tabs" aria-label="装扮分类"><button type="button" data-collection="systemVoice" aria-pressed="true">系统语音</button><button type="button" data-collection="trophy" aria-pressed="false">称号</button></nav></div>
 <section class="collection-overview" aria-label="收集进度"><div class="collection-count"><div><span id="collection-player">系统语音</span><strong id="collection-count">—</strong></div><a href="./#library-player" id="collection-import" class="collection-action">导入玩家数据</a></div>
 <div id="collection-progress" hidden><progress id="voice-progress" max="100" value="0" aria-label="已确认编号语音收集率"></progress><strong id="collection-percent"></strong></div><p id="collection-note" class="collection-note" role="status"></p></section>
 <section class="collection-filter" aria-label="图鉴筛选"><label class="collection-search"><span class="sr-only">搜索系统语音</span><input id="voice-search" type="search" placeholder="搜索角色、声优或语音 ID"></label>
-<label><span>状态</span><select id="voice-status"><option value="">全部</option><option value="owned">已解锁</option><option value="locked">未解锁</option></select></label>
-<label><span>系列</span><select id="voice-category"><option value="">全部系列</option></select></label>
-<label><span>版本</span><select id="voice-version"><option value="">全部版本</option></select></label>
-<label><span>排序</span><select id="voice-sort"><option value="id">按 ID</option><option value="version">按实装版本</option><option value="status">按解锁状态</option></select></label></section>
+<label><span>状态</span><select id="voice-status"><option value="">全部</option><option value="owned">已解锁</option><option value="locked">未解锁</option><option value="equipped">使用中</option></select></label>
+<label><span id="collection-category-label">系列</span><select id="voice-category"><option value="">全部系列</option></select></label>
+<label id="collection-version-filter"><span>版本</span><select id="voice-version"><option value="">全部版本</option></select></label>
+<label><span>排序</span><select id="voice-sort"><option value="id">按 ID</option><option value="version">按实装版本</option><option value="rarity" hidden>按稀有度</option><option value="status">按解锁状态</option></select></label></section>
 <div class="collection-results"><span id="voice-results" aria-live="polite">载入中…</span><button id="voice-reset" type="button" class="collection-action">重置</button></div>
 <section id="voice-grid" class="voice-grid" aria-label="系统语音图鉴"></section>
+<nav id="collection-pagination" class="collection-pagination" aria-label="图鉴分页" hidden><button class="collection-action" id="collection-prev" type="button">上一页</button><span id="collection-page"></span><button class="collection-action" id="collection-next" type="button">下一页</button></nav>
 <details id="voice-data-notes" class="collection-data-notes"><summary>数据与来源</summary><div id="voice-data-body"></div></details>
 </main>
 <dialog id="detail" class="voice-dialog" aria-labelledby="atlas-detail-title"><button id="close-dialog" type="button" autofocus aria-label="关闭详情">×</button><div id="detail-content"></div></dialog>

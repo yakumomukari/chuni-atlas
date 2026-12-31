@@ -60,3 +60,50 @@ test('cloud score payload stays unchanged and excludes collection information',(
  assert(!('player_customization' in plan.payload));
  assert.deepEqual(plan.local.player_customization,parsed.player_customization);
 });
+
+const titleData=JSON.parse(fs.readFileSync(new URL('../docs/data/trophies.json',import.meta.url)));
+const {expandTrophyCatalog,unmatchedTrophyRows}=await import('../docs/customization-data.mjs');
+const trophies=expandTrophyCatalog(titleData);
+test('title catalog keeps distinct identical-name IDs and style families, excludes special mode',()=>{
+ assert.equal(trophies.items.length,8608);
+ assert.equal(new Set(trophies.items.map(i=>i.id)).size,8608);
+ assert.equal(trophies.special[0].id,99996);
+ assert(!trophies.items.some(i=>i.id===99996));
+ const twins=trophies.items.filter(i=>i.name==='All I Want');
+ assert(twins.some(i=>i.style===4&&i.unlockMethod.includes('EXPERT')));
+ assert(twins.some(i=>i.style===6&&i.unlockMethod.includes('MASTER')));
+ assert(trophies.items.some(i=>i.unlockMethod===null));
+});
+test('title main and two subslots use correct kinds and deduplicate same id across slots',()=>{
+ const root={userData:{trophyId:189,trophyIdSub1:190,trophyIdSub2:-1,voiceId:66},userItemList:[take(189,1,true,3),take(189,1,true,4),take(190,1,true,5),take(99996,1,true,3),take(120000,1,true,4),take(120001,0,true,3),take(12,1,false,3),take(66)]};
+ const data=parseCustomization(root),inv=data.categories.trophy;
+ assert.deepEqual(inv.subEquippedIds,[190,null]);
+ assert(inv.records.every(r=>[3,4,5].includes(r.itemKind)&&!('userId' in r)));
+ const m=collectionState(trophies,inv);assert.equal(m.count,2);
+ assert.deepEqual(m.equippedSlots(trophies.items.find(i=>i.id===189)),[0]);
+ assert.deepEqual(m.equippedSlots(trophies.items.find(i=>i.id===190)),[1]);
+ assert.equal(m.special.length,1);assert.equal(unmatchedTrophyRows(m).length,2);
+ assert.deepEqual(parseCustomization({player_customization:JSON.parse(JSON.stringify(data))}),data);
+ assert.equal(filterCollection(trophies,m,{status:'equipped'}).length,2);
+ assert.equal(filterCollection(trophies,m,{status:'owned'}).length,2);
+});
+test('legacy voice only stays unknown for titles, unknown equipped id is retained without inventing a name',()=>{
+ const legacy={player_customization:{schemaVersion:1,categories:{systemVoice:parseCustomization(raw).categories.systemVoice}}};
+ assert.equal(parseCustomization(legacy).categories.trophy,undefined);
+ const m=collectionState(trophies,parseCustomization({userData:{trophyId:123456,trophyIdSub1:-1,trophyIdSub2:-1}}).categories.trophy);
+ assert.equal(m.complete,false);
+ assert.equal(m.status(trophies.items[0]),'unknown');
+ assert.deepEqual(unmatchedTrophyRows(m).map(i=>i.id),[123456]);
+});
+test('partial title imports preserve previously known subslots unless explicitly cleared',()=>{
+ const old=parseCustomization({userData:{trophyId:189,trophyIdSub1:190,trophyIdSub2:188},userItemList:[take(189,1,true,3)]});
+ const newer=mergeCustomization(old,parseCustomization({userData:{trophyId:190,trophyIdSub1:-1}}),true);
+ assert.deepEqual(newer.categories.trophy.subEquippedIds,[null,188]);
+ assert.equal(newer.categories.trophy.equippedId,190);
+ assert.equal(newer.categories.trophy.records.length,1);
+});
+test('title data does not enter cloud sync payload',()=>{
+ const doc=parseScores({...raw,userData:{...raw.userData,trophyId:189},userItemList:[...raw.userItemList,take(189,1,true,3)]});
+ assert(doc.player_customization.categories.trophy.records.length);
+ assert(!('player_customization' in planSync(JSON.stringify(doc),null).payload));
+});

@@ -1,22 +1,31 @@
 // Only collection fields, never raw user identifiers or unrelated inventory.
 const nonNegativeInt=value=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;
-export const CUSTOMIZATION_KINDS={systemVoice:{itemKind:9,equipKey:'voiceId'}};
-function readCategory(records,equippedId,itemKind,complete) {
- const clean=(Array.isArray(records)?records:[]).filter(r=>r&&r.itemKind===itemKind&&nonNegativeInt(r.itemId)!==null)
-  .map(r=>({itemKind,itemId:r.itemId,isValid:r.isValid===true,stock:nonNegativeInt(r.stock)}));
+// A registry of independent collections. Additional slots are kept separately;
+// kinds 4/5 are supplementary title inventory, not a second/third copy of a title.
+export const CUSTOMIZATION_KINDS={
+ systemVoice:{itemKind:9,equipKey:'voiceId'},
+ trophy:{itemKind:3,itemKinds:[3,4,5],equipKey:'trophyId',subEquipKeys:['trophyIdSub1','trophyIdSub2']}
+};
+const kindsFor=config=>config.itemKinds??[config.itemKind];
+const slotValues=(data,config)=>config.subEquipKeys?.map(k=>Object.hasOwn(data??{},k)?nonNegativeInt(data[k]):undefined);
+function readCategory(records,equippedId,config,complete,subEquippedIds,slotProvided) {
+ const kinds=kindsFor(config);
+ const clean=(Array.isArray(records)?records:[]).filter(r=>r&&kinds.includes(r.itemKind)&&nonNegativeInt(r.itemId)!==null)
+  .map(r=>({itemKind:r.itemKind,itemId:r.itemId,isValid:r.isValid===true,stock:nonNegativeInt(r.stock)}));
  // Preserve unknown IDs and invalid entries, do not count them as owned.
- return {complete:complete===true, equippedId:nonNegativeInt(equippedId),records:clean};
+ return {complete:complete===true, equippedId:nonNegativeInt(equippedId),records:clean,...(config.subEquipKeys?{subEquippedIds:config.subEquipKeys.map((_,i)=>nonNegativeInt(subEquippedIds?.[i])),subSlotsProvided:config.subEquipKeys.map((_,i)=>slotProvided?.[i]??(complete||subEquippedIds?.[i]!==undefined))}:{})};
 }
 export function parseCustomization(root) {
  if(!root||typeof root!=='object')return undefined;
  const src=root.player_customization;
  const categories={};
- for(const [key,{itemKind,equipKey}] of Object.entries(CUSTOMIZATION_KINDS)){
+ for(const [key,config] of Object.entries(CUSTOMIZATION_KINDS)){
+  const {equipKey}=config;
   const saved=src?.schemaVersion===1?src.categories?.[key]:null;
-  if(Array.isArray(root.userItemList)||nonNegativeInt(root.userData?.[equipKey])!==null){
-   categories[key]=readCategory(root.userItemList,root.userData?.[equipKey],itemKind,Array.isArray(root.userItemList));
+  if(Array.isArray(root.userItemList)||nonNegativeInt(root.userData?.[equipKey])!==null||config.subEquipKeys?.some(k=>Object.hasOwn(root.userData??{},k))){
+   categories[key]=readCategory(root.userItemList,root.userData?.[equipKey],config,Array.isArray(root.userItemList),slotValues(root.userData,config));
   }else if(saved&&typeof saved==='object'){
-   categories[key]=readCategory(saved.records,saved.equippedId,itemKind,saved.complete===true&&Array.isArray(saved.records));
+   categories[key]=readCategory(saved.records,saved.equippedId,config,saved.complete===true&&Array.isArray(saved.records),saved.subEquippedIds,saved.subSlotsProvided);
   }
  }
  return Object.keys(categories).length?{schemaVersion:1,categories}:undefined;
@@ -28,20 +37,23 @@ export function mergeCustomization(previous,incoming,samePlayer){
  if(!incoming)return previous;
  return {schemaVersion:1,categories:{...previous.categories,...Object.fromEntries(Object.entries(incoming.categories).map(([k,v])=>{
    const old=previous.categories[k];
-   return [k,!v.complete&&old?.complete?{...old,equippedId:v.equippedId??old.equippedId}:v];
+   return [k,!v.complete&&old?.complete?{...old,equippedId:v.equippedId??old.equippedId,...(v.subEquippedIds?{subEquippedIds:v.subEquippedIds.map((id,i)=>v.subSlotsProvided?.[i]?id:old.subEquippedIds?.[i]??null)}: {})}:v];
  }))}};
 }
 export function collectionState(catalog,inventory){
  const owned=new Set((inventory?.records??[]).filter(r=>r.isValid===true&&r.stock>0).map(r=>r.itemId));
  const known=new Set(catalog.items.map(r=>r.id)),special=new Set((catalog.special??[]).map(r=>r.id));
  const equipped=inventory?.equippedId??null;
+ const slots=[equipped,...(inventory?.subEquippedIds??[])];
  const complete=inventory?.complete===true;
  const count=[...known].filter(id=>owned.has(id)).length;
+ const unknownEquipped=slots.filter(id=>id!==null&&!known.has(id)&&!special.has(id));
  const unknown=(inventory?.records??[]).filter(r=>!known.has(r.itemId)&&!special.has(r.itemId));
- return {complete,count,total:known.size,percent:known.size?count/known.size*100:0,equipped,unknown,
+ return {complete,count,total:known.size,percent:known.size?count/known.size*100:0,equipped,slots,unknown,unknownEquipped,
   special:(inventory?.records??[]).filter(r=>special.has(r.itemId)),
   status(item){return item.id===null?'unmapped':owned.has(item.id)?'owned':complete?'locked':'unknown';},
-  equippedItem(item){return item.id!==null&&item.id===equipped;}};
+  equippedItem(item){return item.id!==null&&slots.includes(item.id);},
+  equippedSlots(item){return slots.flatMap((id,i)=>id!==null&&id===item.id?[i]:[]);}};
 }
 export const COLLECTION_VERSIONS=['AMAZON','AMAZON PLUS','CRYSTAL','CRYSTAL PLUS','PARADISE','PARADISE LOST','NEW','NEW PLUS','SUN','SUN PLUS','LUMINOUS','LUMINOUS PLUS','VERSE','X-VERSE','X-VERSE-X','Mate','Mate PLUS'];
 const normalize=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
@@ -49,11 +61,36 @@ export function filterCollection(catalog,model,{q='',status='',category='',versi
  const query=normalize(q);
  const rows=[...catalog.items,...(catalog.pending??[])].filter(i=>{
   const st=model.status(i);
-  return (!query||[i.name,i.nameZh,i.cv,i.id].some(v=>normalize(v).includes(query)))&&
-  (!status||st===status)&&(!category||i.category===category)&&(!version||i.version===version);
+  return (!query||[i.name,i.nameZh,i.cv,i.id,i.unlockMethod,i.category].some(v=>normalize(v).includes(query)))&&
+  (!status||(status==='equipped'?model.equippedItem(i):st===status))&&(!category||i.category===category)&&(!version||i.version===version);
  });
  const id=i=>i.id??Number.MAX_SAFE_INTEGER;
  const versionIndex=i=>{const n=COLLECTION_VERSIONS.indexOf(i.version);return n===-1?999:n;};
  const statusIndex=i=>model.equippedItem(i)?0:({owned:1,locked:2,unmapped:3,unknown:4}[model.status(i)]??5);
- return rows.sort((a,b)=>(sort==='version'?versionIndex(a)-versionIndex(b):sort==='status'?statusIndex(a)-statusIndex(b):0)||id(a)-id(b));
+ return rows.sort((a,b)=>(sort==='version'?versionIndex(a)-versionIndex(b):sort==='status'?statusIndex(a)-statusIndex(b):sort==='rarity'?(a.style??999)-(b.style??999):0)||id(a)-id(b));
+}
+
+// Compact public title snapshot. Conditions are constrained to category rules
+// documented by the wiki. Per-ID overrides are authoritative and may supplement it.
+export function expandTrophyCatalog(data){
+ const wiki='https://wikiwiki.jp/chunithmwiki/楽曲プレイ称号一覧';
+ const summary='https://wikiwiki.jp/chunithmwiki/称号一覧上部';
+ const items=data.rows.map(([id,name,style])=>{
+  const [category,appearance]=data.styles[style]??['样式待核实','unknown'];
+  let unlockMethod=null,source=[data.source];
+  const diff={4:'EXPERT',6:'MASTER',8:'ULTIMA'}[style];
+  if(diff){unlockMethod='「'+name+'」'+diff+' 达成 ALL JUSTICE';source.push(wiki);}
+  else if(style===13||style===14){unlockMethod='对应原创角色 RANK '+(style===13?150:200);source.push(summary);}
+  else if(style===21||style===22){unlockMethod='对应 KING of Performai CHUNITHM 部门'+(style===21?'进入全国决赛':'夺冠');source.push(summary);}
+  else if(style===0&&id===0){unlockMethod='初始称号';}
+  // Versions and individual requirements are deliberately not guessed.
+  return {id,name,style,category,appearance,unlockMethod,source,...(data.overrides?.[id]??{})};
+ });
+ return {items,pending:[],special:data.special??[],snapshot:data.snapshot,sourceVersion:data.sourceVersion};
+}
+export function unmatchedTrophyRows(model){
+ const ids=new Set(model.unknown.map(x=>x.itemId));
+ const specials=new Set(model.special.map(x=>x.itemId));
+ for(const id of model.slots??[])if(id!==null&&!specials.has(id)&&model.unknownEquipped?.includes(id))ids.add(id);
+ return [...ids].sort((a,b)=>a-b).map(id=>({id,name:'未收录称号 #'+id,category:'未收录',appearance:'unknown',unmatched:true,source:[]}));
 }
