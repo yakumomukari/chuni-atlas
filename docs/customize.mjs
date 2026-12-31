@@ -12,7 +12,7 @@ const configs={
  namePlate:{label:'名牌',unit:'张',data:'data/nameplates.json?v=1',extract:expandNameplateCatalog,card:plateCard,detail:plateDetails,pageSize:24,search:'搜索名牌或 ID',categoryLabel:'类型',hasVersion:false,hasCategory:false},
  frame:{label:'头像框',unit:'个',data:'data/frames.json?v=1',extract:expandFrameCatalog,card:frameCard,detail:frameDetails,pageSize:24,search:'搜索头像框或 ID',categoryLabel:'类型',hasVersion:false,hasCategory:false},
  mapIcon:{label:'地图图标',unit:'个',data:'data/map-icons.json?v=1',extract:expandMapIconCatalog,card:plateCard,detail:plateDetails,pageSize:24,search:'搜索地图图标或 ID',categoryLabel:'类型',hasVersion:false,hasCategory:true},
- stage:{label:'舞台背景',unit:'个',data:'data/stages.json?v=1',extract:expandStageCatalog,card:stageCard,detail:stageDetails,pageSize:12,search:'搜索舞台背景或 ID',categoryLabel:'获取类型',hasVersion:false,hasCategory:true}
+ stage:{label:'舞台背景',unit:'个',data:'data/stages.json?v=2',extract:expandStageCatalog,card:stageCard,detail:stageDetails,pageSize:12,search:'搜索舞台背景或 ID',categoryLabel:'获取类型',hasVersion:false,hasCategory:true}
 };
 const conf=()=>configs[category];
 const dialog=$('detail');

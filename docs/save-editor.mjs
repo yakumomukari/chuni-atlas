@@ -7,7 +7,7 @@ let save=null,values={},fileName='',active='',page=1,loadId=0;
 const status=(message='',error=false)=>{$('save-editor-status').textContent=message;$('save-editor-status').classList.toggle('save-error',error);};
 async function loadCatalog(category){
  if(cache.has(category))return cache.get(category);
- const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1',mapIcon:'data/map-icons.json?v=1',stage:'data/stages.json?v=1'}[category];
+ const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1',mapIcon:'data/map-icons.json?v=1',stage:'data/stages.json?v=2'}[category];
  const r=await fetch(path);if(!r.ok)throw Error('装扮数据暂时无法载入');
  const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):category==='frame'?expandFrameCatalog(data):category==='mapIcon'?expandMapIconCatalog(data):category==='stage'?expandStageCatalog(data):expandTrophyCatalog(data);
  cache.set(category,catalog);return catalog;
