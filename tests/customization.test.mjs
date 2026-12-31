@@ -126,3 +126,19 @@ test('nameplates use itemKind 1, valid stock only; preserve unknown and special'
  assert.equal(collectionState(plates,parseCustomization({userData:{voiceId:1}}).categories.namePlate).status(plates.items[0]),'unknown');
  assert.deepEqual(parseCustomization({player_customization:all}),all);
 });
+
+const {expandFrameCatalog}=await import('../docs/customization-data.mjs');
+const frames=expandFrameCatalog(JSON.parse(fs.readFileSync(new URL('../docs/data/frames.json',import.meta.url))));
+test('frame catalog uses verified IDs and does not invent artwork or the unknown frame 5 name',()=>{
+ assert.deepEqual(frames.items.map(i=>i.id),[1,2,3,4,1000,1100]);
+ assert(frames.items.every(i=>i.image===null&&i.unlockMethod===null));
+});
+test('frame inventory uses kind 2; unknown IDs survive filtering and persistence',()=>{
+ const root={userData:{frameId:1},userItemList:[take(1,1,true,2),take(2,1,true,2),take(5,1,true,2),take(3,0,true,2),take(4,1,false,2),take(1000,1,true,1)]};
+ const all=parseCustomization(root),m=collectionState(frames,all.categories.frame);
+ assert.equal(m.count,2);assert.equal(m.total,6);assert.equal(m.equipped,1);
+ assert.deepEqual(unmatchedCollectionRows(m,'头像框').map(i=>i.id),[5]);
+ assert.deepEqual(filterCollection(frames,m,{status:'owned'}).map(i=>i.id),[1,2]);
+ assert.deepEqual(parseCustomization({player_customization:all}),all);
+ assert.equal(parseCustomization({player_customization:{schemaVersion:1,categories:{systemVoice:all.categories.systemVoice}}}).categories.frame,undefined);
+});

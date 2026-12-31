@@ -18,3 +18,14 @@
 @media(max-width:1050px){.plate-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.plate-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.plate-card{padding:6px;gap:4px}.plate-card.equipped{padding:5px}.plate-info strong{font-size:11px}.plate-info span{font-size:9px}.save-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.save-slot:last-child{grid-column:1/-1}}
 @media(min-width:761px){.collection-filter.plate-filters{grid-template-columns:minmax(200px,2fr) repeat(2,minmax(90px,1fr))}}
+
+/* Frame metadata is useful even when genuine artwork is unavailable. No simulated artwork. */
+.frame-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.frame-card{min-width:0;display:grid;gap:10px;padding:12px;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:var(--ink);cursor:pointer}
+.frame-card:hover{border-color:var(--orange)}
+.frame-card.equipped{border-color:#c29b48;box-shadow:inset 0 0 0 1px #c29b48}
+.frame-info,.frame-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.frame-info strong{font-size:15px;overflow-wrap:anywhere}.frame-info span,.frame-meta{font-size:11px;color:var(--muted)}
+.frame-card.equipped .frame-meta span:last-child{color:#bd984b;font-weight:700}
+.collection-tabs{flex-wrap:wrap}.save-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.frame-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.frame-card{padding:10px;gap:8px}.frame-info strong{font-size:13px}.collection-tabs button{padding:7px 10px}.save-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.save-slot:last-child{grid-column:auto}}

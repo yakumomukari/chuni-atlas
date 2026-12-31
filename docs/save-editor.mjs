@@ -1,5 +1,5 @@
-import {openSave,draftValues,listEquipChoices,patchSave} from './save-edit-data.mjs?v=2';
-import {expandTrophyCatalog,expandNameplateCatalog} from './customization-data.mjs?v=3';
+import {openSave,draftValues,listEquipChoices,patchSave} from './save-edit-data.mjs?v=3';
+import {expandTrophyCatalog,expandNameplateCatalog,expandFrameCatalog} from './customization-data.mjs?v=4';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const dialog=$('save-editor'),cache=new Map();
@@ -7,9 +7,9 @@ let save=null,values={},fileName='',active='',page=1,loadId=0;
 const status=(message='',error=false)=>{$('save-editor-status').textContent=message;$('save-editor-status').classList.toggle('save-error',error);};
 async function loadCatalog(category){
  if(cache.has(category))return cache.get(category);
- const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1'}[category];
+ const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1'}[category];
  const r=await fetch(path);if(!r.ok)throw Error('装扮数据暂时无法载入');
- const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):expandTrophyCatalog(data);
+ const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):category==='frame'?expandFrameCatalog(data):expandTrophyCatalog(data);
  cache.set(category,catalog);return catalog;
 }
 function itemName(category,id){

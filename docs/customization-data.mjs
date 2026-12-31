@@ -5,7 +5,8 @@ const nonNegativeInt=value=>typeof value==='number'&&Number.isSafeInteger(value)
 export const CUSTOMIZATION_KINDS={
  systemVoice:{itemKind:9,equipKey:'voiceId'},
  trophy:{itemKind:3,itemKinds:[3,4,5],equipKey:'trophyId',subEquipKeys:['trophyIdSub1','trophyIdSub2']},
- namePlate:{itemKind:1,equipKey:'nameplateId'}
+ namePlate:{itemKind:1,equipKey:'nameplateId'},
+ frame:{itemKind:2,equipKey:'frameId'}
 };
 const kindsFor=config=>config.itemKinds??[config.itemKind];
 const slotValues=(data,config)=>config.subEquipKeys?.map(k=>Object.hasOwn(data??{},k)?nonNegativeInt(data[k]):undefined);
@@ -101,4 +102,8 @@ export const unmatchedTrophyRows=model=>unmatchedCollectionRows(model,'称号');
 export function expandNameplateCatalog(data){
  const items=data.rows.map(([id,name])=>{const override=data.overrides?.[id]??{};return {id,name,image:data.imageTemplate.replace('{id}',String(id)),...override,source:[data.source,data.imageSource,...(override.conditionSource?[override.conditionSource]:[])]};});
  return {items,pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
+}
+
+export function expandFrameCatalog(data){
+ return {items:data.items.map(item=>({...item,source:[data.source,data.mappingSource]})),pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
 }

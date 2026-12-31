@@ -44,3 +44,11 @@ test('nameplate slot changes only nameplateId and only valid itemKind 1',()=>{
  assert.throws(()=>patchSave(save,{nameplateId:66}));
  assert.throws(()=>patchSave(save,{nameplateId:3}));
 });
+test('frame slot edits only owned kind 2 frameId token, including unrecognized verified inventory ID',()=>{
+ const raw=sample.replace('"voiceId":1,"trophyId":','"voiceId":1,"frameId":1,"trophyId":').replace('"userItemList":[','"userItemList":[{"itemKind":2,"itemId":1,"isValid":true,"stock":1},{"itemKind":2,"itemId":5,"isValid":true,"stock":1},{"itemKind":2,"itemId":3,"isValid":false,"stock":1},');
+ const save=openSave(raw);
+ assert.equal(patchSave(save,{frameId:5}).text,raw.replace('"frameId":1','"frameId":5'));
+ assert.throws(()=>patchSave(save,{frameId:66}));
+ assert.throws(()=>patchSave(save,{frameId:3}));
+ assert.equal(listEquipChoices(save,'frameId',{items:[{id:1,name:'NEW'}]},'5').rows[0].unmatched,true);
+});
