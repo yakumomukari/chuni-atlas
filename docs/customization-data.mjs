@@ -6,7 +6,8 @@ export const CUSTOMIZATION_KINDS={
  systemVoice:{itemKind:9,equipKey:'voiceId'},
  trophy:{itemKind:3,itemKinds:[3,4,5],equipKey:'trophyId',subEquipKeys:['trophyIdSub1','trophyIdSub2']},
  namePlate:{itemKind:1,equipKey:'nameplateId'},
- frame:{itemKind:2,equipKey:'frameId'}
+ frame:{itemKind:2,equipKey:'frameId'},
+ mapIcon:{itemKind:8,equipKey:'mapIconId'}
 };
 const kindsFor=config=>config.itemKinds??[config.itemKind];
 const slotValues=(data,config)=>config.subEquipKeys?.map(k=>Object.hasOwn(data??{},k)?nonNegativeInt(data[k]):undefined);
@@ -106,4 +107,8 @@ export function expandNameplateCatalog(data){
 
 export function expandFrameCatalog(data){
  return {items:data.items.map(item=>({...item,source:[data.source,data.mappingSource]})),pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
+}
+
+export function expandMapIconCatalog(data){
+ return {items:data.items.map(item=>({...item,image:data.imageTemplate.replace('{id}',String(item.id))})),pending:data.pending??[],special:data.special??[],snapshot:data.snapshot};
 }

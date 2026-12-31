@@ -1,5 +1,5 @@
-import {openSave,draftValues,listEquipChoices,patchSave} from './save-edit-data.mjs?v=3';
-import {expandTrophyCatalog,expandNameplateCatalog,expandFrameCatalog} from './customization-data.mjs?v=4';
+import {openSave,draftValues,listEquipChoices,patchSave} from './save-edit-data.mjs?v=4';
+import {expandTrophyCatalog,expandNameplateCatalog,expandFrameCatalog,expandMapIconCatalog} from './customization-data.mjs?v=5';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const dialog=$('save-editor'),cache=new Map();
@@ -7,9 +7,9 @@ let save=null,values={},fileName='',active='',page=1,loadId=0;
 const status=(message='',error=false)=>{$('save-editor-status').textContent=message;$('save-editor-status').classList.toggle('save-error',error);};
 async function loadCatalog(category){
  if(cache.has(category))return cache.get(category);
- const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1'}[category];
+ const path={systemVoice:'data/system-voices.json?v=1',trophy:'data/trophies.json?v=1',namePlate:'data/nameplates.json?v=1',frame:'data/frames.json?v=1',mapIcon:'data/map-icons.json?v=1'}[category];
  const r=await fetch(path);if(!r.ok)throw Error('装扮数据暂时无法载入');
- const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):category==='frame'?expandFrameCatalog(data):expandTrophyCatalog(data);
+ const data=await r.json(),catalog=category==='systemVoice'?data.categories.systemVoice:category==='namePlate'?expandNameplateCatalog(data):category==='frame'?expandFrameCatalog(data):category==='mapIcon'?expandMapIconCatalog(data):expandTrophyCatalog(data);
  cache.set(category,catalog);return catalog;
 }
 function itemName(category,id){
@@ -43,13 +43,13 @@ async function renderChoices(){
  }
  if(save!==current||active!==slot)return;
  renderSlots();
- const result=listEquipChoices(save,slot,catalog,$('save-query').value,page,field.category==='namePlate'?24:72);
+ const result=listEquipChoices(save,slot,catalog,$('save-query').value,page,['mapIcon','namePlate'].includes(field.category)?24:72);
  page=result.page;
  grid.replaceChildren();
  for(const item of result.rows){
   const b=el('button','save-choice');b.type='button';const selected=values[slot]===item.id;b.setAttribute('aria-pressed',String(selected));
   const name=el('strong','',item.nameZh||item.name);const meta=el('span','',item.id===-1?'清空副称号':(item.cv?'CV '+item.cv+' · ':item.category?item.category+' · ':'')+'#'+item.id);
-  if(item.image){const image=el('img','save-plate-preview');image.src=item.image;image.alt=item.name;image.loading='lazy';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();b.append(image);}b.append(name,meta);if(selected)b.append(el('span','save-selected','已选择'));
+  if(item.image){const image=el('img',field.category==='mapIcon'?'save-icon-preview':'save-plate-preview');image.src=item.image;image.alt=item.name;image.loading='lazy';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();b.append(image);}b.append(name,meta);if(selected)b.append(el('span','save-selected','已选择'));
   if(item.appearance&&item.appearance!=='unknown')name.classList.add('save-title-preview','trophy-'+item.appearance);
   b.onclick=()=>{if(save!==current||active!==slot)return;values[slot]=item.id;status('');renderSlots();renderChoices();};
   grid.append(b);

@@ -142,3 +142,21 @@ test('frame inventory uses kind 2; unknown IDs survive filtering and persistence
  assert.deepEqual(parseCustomization({player_customization:all}),all);
  assert.equal(parseCustomization({player_customization:{schemaVersion:1,categories:{systemVoice:all.categories.systemVoice}}}).categories.frame,undefined);
 });
+
+const {expandMapIconCatalog}=await import('../docs/customization-data.mjs');
+const icons=expandMapIconCatalog(JSON.parse(fs.readFileSync(new URL('../docs/data/map-icons.json',import.meta.url))));
+test('map icon catalog uses independent verified item IDs and actual asset endpoint',()=>{
+ assert.equal(icons.items.length,83);assert.equal(new Set(icons.items.map(x=>x.id)).size,83);
+ assert.equal(icons.items.find(x=>x.id===81).image,'https://assets2.lxns.net/chunithm/icon/81.png');
+ assert.equal(icons.items.find(x=>x.id===67).unlockMethod.includes('80'),true);
+ assert.equal(icons.special[0].id,99996);assert.equal(icons.pending[0].id,null);
+});
+test('map icon owned/equipped status reads only kind 8, retains unknowns and random separately',()=>{
+ const root={userData:{mapIconId:2},userItemList:[take(1,1,true,8),take(2,1,true,8),take(2,1,true,8),take(3,0,true,8),take(4,1,false,8),take(5,1,true,1),take(88888,1,true,8),take(99996,1,true,8)]};
+ const all=parseCustomization(root),m=collectionState(icons,all.categories.mapIcon);
+ assert.equal(m.count,2);assert.equal(m.total,83);assert.equal(m.equipped,2);assert.equal(m.special.length,1);
+ assert.deepEqual(unmatchedCollectionRows(m,'地图图标').map(i=>i.id),[88888]);
+ assert.deepEqual(filterCollection(icons,m,{q:'Ｇ．Ｏ．Ｄ'}).map(i=>i.id),[2]);
+ assert.deepEqual(parseCustomization({player_customization:all}),all);
+ assert.equal(collectionState(icons,parseCustomization({userData:{voiceId:1}}).categories.mapIcon).status(icons.items[0]),'unknown');
+});

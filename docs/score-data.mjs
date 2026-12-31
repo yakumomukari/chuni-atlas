@@ -1,4 +1,4 @@
-import {parseCustomization} from './customization-data.mjs?v=4';
+import {parseCustomization} from './customization-data.mjs?v=5';
 import {readPlaylogs,clearFromPlaylogs} from './playlog-data.mjs';
 
 export const STORAGE_KEY = 'chuni-atlas.scores.v1';

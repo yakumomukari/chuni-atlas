@@ -6,7 +6,8 @@ export const EQUIP_FIELDS=Object.freeze([
  {key:'trophyIdSub1',label:'副称号 1',category:'trophy',kinds:[3,4],allowEmpty:true},
  {key:'trophyIdSub2',label:'副称号 2',category:'trophy',kinds:[3,5],allowEmpty:true},
  {key:'nameplateId',label:'名牌',category:'namePlate',kinds:[1],allowEmpty:false},
- {key:'frameId',label:'头像框',category:'frame',kinds:[2],allowEmpty:false}
+ {key:'frameId',label:'头像框',category:'frame',kinds:[2],allowEmpty:false},
+ {key:'mapIconId',label:'地图图标',category:'mapIcon',kinds:[8],allowEmpty:false}
 ].map(Object.freeze));
 const isRecord=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const int=x=>typeof x==='number'&&Number.isSafeInteger(x);

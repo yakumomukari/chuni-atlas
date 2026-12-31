@@ -52,3 +52,9 @@ test('frame slot edits only owned kind 2 frameId token, including unrecognized v
  assert.throws(()=>patchSave(save,{frameId:3}));
  assert.equal(listEquipChoices(save,'frameId',{items:[{id:1,name:'NEW'}]},'5').rows[0].unmatched,true);
 });
+test('map icon edit only changes the allowed owned kind 8 slot and no unrelated bytes',()=>{
+ const raw=sample.replace('"voiceId":1,"trophyId":','"voiceId":1,"mapIconId":1,"trophyId":').replace('"userItemList":[','"userItemList":[{"itemKind":8,"itemId":1,"isValid":true,"stock":1},{"itemKind":8,"itemId":2,"isValid":true,"stock":1},{"itemKind":8,"itemId":3,"isValid":false,"stock":1},');
+ const save=openSave(raw);
+ assert.equal(patchSave(save,{mapIconId:2}).text,raw.replace('"mapIconId":1','"mapIconId":2'));
+ assert.throws(()=>patchSave(save,{mapIconId:66}));assert.throws(()=>patchSave(save,{mapIconId:3}));
+});
